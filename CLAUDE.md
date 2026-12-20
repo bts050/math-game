@@ -1,0 +1,114 @@
+# Math Game: notes for Claude
+
+A Singapore math practice game for two kids (grade 1 and grade 5, both on Dimensions Math) that teaches the **process** of solving a problem, not just the answer. It is a stand-alone, offline web app: one self-contained HTML file plus a service worker, a manifest and two icons, hosted free on GitHub Pages and installed to the home screen on Android tablets (iPads possibly later), phones and laptops.
+
+The full v1 plan (skills, modes, scoring, build order): https://claude.ai/artifact/SbvisnunE2inVTNmSizceP
+
+## Rules
+
+- **No server, no login, no database service.** No Supabase, no Netlify, no API calls, no analytics, no outside fonts or CDNs. Everything the game needs is inside `dist/index.html` or next to it. Progress lives only on each device (IndexedDB), with backup and restore files.
+- **Work locally, on a branch, through a pull request.** Do repo work in the local folder `C:\Users\admin\Documents\math-game` (Windows) and push from there. Never push to `main`: `main` is what goes live on GitHub Pages.
+- **No `Co-Authored-By` lines in commits.** Short, plain commit messages. Commit or push only when Benny asks (a request to open a PR counts).
+- **Never touch the `apps-hub` repo or folder.** The math game stays out of the app hub.
+- **Touch-first design, in this order: tablet, then phone, then laptop.** Tap targets at least 56 px; an on-screen keypad rather than the device keyboard for answers; every drag has a tap equivalent; nothing depends on hover; the page still zooms (never `user-scalable=no`). Laptop gets keyboard support (typing numbers, Enter).
+- **Relative paths only.** The game is served from a subpath (`https://bts050.github.io/math-game/`) and also opens from a folder. Use `./file`, never `/file`. `test/build.test.js` fails on an absolute path.
+- **No packages.** Build, server and tests are plain Node (built-in modules only). Ask Benny before adding any dependency.
+- **Cross-platform.** Benny uses Windows 11 and Linux Mint. Node scripts, not shell scripts; `.gitattributes` keeps LF line endings.
+- **Never break saved progress.** Skill ids, avatar ids and stored field names are permanent once shipped. A schema change bumps `DB_VERSION` in `storage.js` with an upgrade step, and the backup format stays readable.
+
+## How the files fit together
+
+```
+src/
+  index.template.html   page shell; build.js puts the CSS and JS inside it
+  styles.css            all styles (tablet layout first, phone in @media (max-width: 600px))
+  js/                   plain scripts sharing one global namespace, MG, joined in this order:
+    util.js             creates MG; uuid, dates, escapeHtml
+    skills.js           grade bands and the 18-skill catalogue (curriculum + chapters per skill)
+    avatars.js          avatar list (emoji)
+    storage.js          IndexedDB: stores, kids, sessions, backup export, merge writes
+    backup.js           backup file format, validation, combine rules (pure, tested in Node)
+    ui.js               render, toast, confirm dialog, banner, read-aloud
+    pwa.js              service worker registration, update banner, install prompt
+    screens.js          screens: who's playing, kid home, parent page, add/edit kid
+    app.js              screen switching, sittings (sessions), boot. Must be last.
+public/                 copied to dist/ as they are
+  sw.js                 service worker (its @@VERSION@@ is stamped at build time)
+  manifest.webmanifest  home-screen name, colours, icons
+  icon-192.png, icon-512.png   drawn by tools/make-icons.ps1 (Windows only, rarely needed)
+tools/
+  build.js              src/ + public/ → dist/ (one self-contained index.html + companions)
+  serve.js              local test server at http://localhost:8080/math-game/
+test/                   node:test tests: backup rules, build output, skill catalogue
+.github/workflows/
+  ci.yml                build + tests on every pull request
+  pages.yml             build + tests + publish dist/ to GitHub Pages on every merge to main
+```
+
+`dist/` is build output and is not committed. To add a source file, add it to `SCRIPTS` in `tools/build.js` in the right place.
+
+**Versions and updates.** `build.js` hashes everything that ships and stamps the hash into `index.html` (`MG.app.version`) and `sw.js`. A changed `sw.js` makes the browser fetch the new version in the background next time the game opens online. `pwa.js` applies it at once if the "Who's playing?" screen is showing, otherwise it shows an "Update" banner, so a kid is never cut off mid-problem.
+
+**Offline.** `sw.js` saves `./`, `index.html`, the manifest and icons in a versioned cache and answers every page request from it. Service workers only run on https or `localhost`; a file opened from a folder still plays, without offline install.
+
+## Grade bands and curriculum
+
+Stored as band + skill + tier so later grades slot in without data changes. Each skill in `skills.js` names its curriculum and chapters, so a future band can map to a different book (the school leaves Dimensions Math at grade 6).
+
+**Grade 1 (`g1`, Dimensions Math 1A and 1B), in unlock order:** Story to equation (priority) · Missing numbers and + or − (priority) · Number bonds · Add: count on and make 10 · Subtract: count back and from 10 · Comparing with bars · Tens and ones · Add and subtract within 100.
+
+**Grade 5 (`g5`, Dimensions Math 5A and 5B):** Multiply and divide by tens · Mental math by compensation · Units method · Add and subtract mixed numbers · Multiply fractions · Fraction word problems (priority) · Decimals · Ratio · Rate · Percentage.
+
+"Priority" skills target mistakes seen again and again in the kids' workbooks: setting up the equation from a story (grade 1) and fraction-of-the-remainder problems (grade 5). Each skill has 3 tiers. Process mode teaches the method one checked step at a time; solve mode unlocks after 3 three-star process runs. Later: grade 1 grouping/sharing and fractions (v1.1); grade 5 measurement, volume, geometry, graphs (v2); grade 3 band (v2); grades 6–8 wait for the new curriculum.
+
+## Stored data (IndexedDB `math-game`, schema 1)
+
+| Store | Key | Fields |
+| --- | --- | --- |
+| kids | id | display_name, avatar, band (g1/g5), grade, settings {read_aloud, timer}, created_at, updated_at |
+| sessions | id | kid_id, started_at, ended_at |
+| attempts | id | kid_id, session_id, skill_id, tier, mode, problem, steps, setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version, created_at |
+| skill_overrides | [kid_id, skill_id] | unlocked, start_tier, updated_at |
+| meta | key | device_name, last_backup_at |
+
+Ids are random UUIDs made on the device. Restore combines by id and never deletes (rules at the top of `backup.js`).
+
+## Build, test and preview
+
+Needs Node.js 22 or later (installed on Benny's Windows PC; on Mint use the NodeSource or distro package).
+
+```
+node tools/build.js          # make dist/
+node --test test/*.test.js   # unit tests (or: npm test)
+node tools/serve.js          # build, then serve at http://localhost:8080/math-game/
+```
+
+The local server serves the game under `/math-game/`, like GitHub Pages, and redirects `/` there.
+
+### Testing offline mode (on the PC)
+
+1. `node tools/serve.js`, then open http://localhost:8080/math-game/ in Chrome or Edge.
+2. DevTools (F12) → Application → Service workers: `sw.js` is "activated and running". Cache storage shows `math-game-<version>` with 5 files.
+3. Network tab → set throttling to **Offline** (or stop the server), then reload. The game must still open, with its players.
+4. Device sizes: DevTools device toolbar (Ctrl+Shift+M), check a tablet (820×1180 portrait and 1180×820 landscape), a phone (390×844), then a laptop width.
+5. Updates: change a source file, stop and restart the server (it rebuilds), go back online and reload. On "Who's playing?" it switches to the new version by itself; on a kid's screen an "Update" banner appears.
+6. To start fresh: Application → Storage → "Clear site data".
+
+Note: the Claude desktop app's built-in browser pane does not run service workers, so offline checks need real Chrome or Edge (headless Edge over the DevTools protocol works for automated checks).
+
+### Testing on the real tablet over home Wi-Fi
+
+`serve.js` prints a "Over Wi-Fi" address like `http://192.168.1.20:8080/math-game/`. Windows may ask to allow Node through the firewall the first time: allow it on private networks. The tablet must be on the same Wi-Fi.
+
+The game plays there straight away, but browsers only allow offline mode and Install on https or localhost. To test those on the Android tablet before GitHub Pages is live: in Chrome on the tablet open `chrome://flags`, search for **Insecure origins treated as secure**, enter the Wi-Fi address (for example `http://192.168.1.20:8080`), enable it and relaunch Chrome. Turn it off again afterwards. Once GitHub Pages is on, test installs on the real https address instead.
+
+## Publishing (GitHub Pages)
+
+One-time setup after the first merge: repo **Settings → Pages → Build and deployment → Source: GitHub Actions**. Then every merge to `main` runs `pages.yml`, and the game is at https://bts050.github.io/math-game/. Until Pages is set up, `pages.yml` fails at its Pages steps; that is expected and harmless. A bad release is fixed by reverting the merge; saved progress on the devices is not touched.
+
+## Installing on the kids' devices
+
+- Android (Chrome): open the address → **Install app** (or menu → Add to Home screen). The parent page also has an Install button when Chrome offers it.
+- iPad / iPhone (Safari): Share → **Add to Home Screen**. Always play from the icon: plain Safari can clear saved data after 7 days without use.
+- Laptop (Chrome or Edge): install icon in the address bar, or bookmark.
+- New device: install, then Download backup on the old one and Restore on the new one.

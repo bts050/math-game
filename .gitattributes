@@ -1,0 +1,4 @@
+# Same line endings on Windows and Linux Mint
+* text=auto eol=lf
+*.png binary
+*.ico binary

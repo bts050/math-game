@@ -1,0 +1,60 @@
+// app.js: starts the game and moves between screens. Must be the last file.
+
+MG.app = (() => {
+  // Replaced by tools/build.js with a short hash of the built files.
+  const version = '@@VERSION@@';
+  const state = { screen: null, params: {}, session: null };
+
+  async function go(screen, params = {}) {
+    // A sitting ("session") starts when a kid is picked and ends when they leave.
+    if (state.session && screen !== 'kid') {
+      const s = state.session;
+      state.session = null;
+      MG.storage.endSession(s).catch(() => {});
+    }
+    if (screen === 'kid' && !state.session) {
+      state.session = await MG.storage.startSession(params.kidId);
+    }
+    state.screen = screen;
+    state.params = params;
+    if (screen === 'who') MG.ui.banner(null);
+    try {
+      await MG.screens[screen](params);
+    } catch (e) {
+      showError(e);
+    }
+  }
+
+  function showError(e) {
+    console.error(e);
+    MG.ui.render(`
+      <div class="screen">
+        <div class="note err">Something went wrong: ${MG.ui.esc(e && e.message ? e.message : e)}</div>
+        <button class="btn" onclick="location.reload()">Try again</button>
+      </div>`);
+  }
+
+  async function boot() {
+    try {
+      await MG.storage.open();
+    } catch (e) {
+      showError(new Error(`${e.message || e} The game can’t save progress in this browser (private browsing turns storage off).`));
+      return;
+    }
+    // Record the sitting's end when the app is hidden (home button, screen off).
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && state.session) {
+        MG.storage.endSession(state.session).catch(() => {});
+      }
+    });
+    MG.pwa.init();
+    go('who');
+  }
+
+  window.addEventListener('error', (e) => MG.ui.toast(`Error: ${e.message}`, 5000));
+  window.addEventListener('unhandledrejection', (e) => MG.ui.toast(`Error: ${e.reason && e.reason.message ? e.reason.message : e.reason}`, 5000));
+
+  return { version, state, go, boot };
+})();
+
+if (typeof document !== 'undefined') MG.app.boot();

@@ -1,0 +1,192 @@
+// storage.js: on-device storage in the browser's IndexedDB. Nothing is sent
+// anywhere. Every record id is a random UUID made on the device, so records
+// from two devices never clash when a backup is combined.
+//
+// Stores (schema version 1):
+//   kids            keyPath id         one record per kid
+//   sessions        keyPath id         one sitting at the game (index kid_id)
+//   attempts        keyPath id         one problem played (index kid_id)
+//   skill_overrides keyPath [kid_id, skill_id]  a parent's per-skill change
+//   meta            keyPath key        device settings: device_name, last_backup_at
+//
+// To change the schema: bump DB_VERSION, add an `if (old < N)` block in
+// upgrade(), and keep old data readable. Never delete a store that may hold
+// a kid's progress without migrating it.
+
+MG.storage = (() => {
+  const DB_NAME = 'math-game';
+  const DB_VERSION = 1;
+  const DATA_STORES = ['kids', 'sessions', 'attempts', 'skill_overrides'];
+  let dbPromise = null;
+
+  function upgrade(db, old) {
+    if (old < 1) {
+      db.createObjectStore('kids', { keyPath: 'id' });
+      const sessions = db.createObjectStore('sessions', { keyPath: 'id' });
+      sessions.createIndex('kid_id', 'kid_id');
+      const attempts = db.createObjectStore('attempts', { keyPath: 'id' });
+      attempts.createIndex('kid_id', 'kid_id');
+      attempts.createIndex('kid_skill', ['kid_id', 'skill_id']);
+      const overrides = db.createObjectStore('skill_overrides', { keyPath: ['kid_id', 'skill_id'] });
+      overrides.createIndex('kid_id', 'kid_id');
+      db.createObjectStore('meta', { keyPath: 'key' });
+    }
+  }
+
+  function open() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      if (!globalThis.indexedDB) {
+        reject(new Error('This browser has no on-device storage (IndexedDB).'));
+        return;
+      }
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => upgrade(req.result, e.oldVersion);
+      req.onsuccess = () => {
+        const db = req.result;
+        // Another tab opened a newer version: close so it can upgrade.
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error('Close other tabs of the game and try again.'));
+    });
+    return dbPromise;
+  }
+
+  function reqP(req) {
+    return new Promise((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function txDone(tx) {
+    return new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Storage transaction aborted'));
+    });
+  }
+
+  async function getAll(store) {
+    const db = await open();
+    return reqP(db.transaction(store).objectStore(store).getAll());
+  }
+
+  async function get(store, key) {
+    const db = await open();
+    return reqP(db.transaction(store).objectStore(store).get(key));
+  }
+
+  async function put(store, value) {
+    const db = await open();
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(value);
+    await txDone(tx);
+    return value;
+  }
+
+  async function getAllByKid(store, kidId) {
+    const db = await open();
+    return reqP(db.transaction(store).objectStore(store).index('kid_id').getAll(kidId));
+  }
+
+  // ---- meta ----
+  async function getMeta(key, fallback = null) {
+    const row = await get('meta', key);
+    return row ? row.value : fallback;
+  }
+
+  function setMeta(key, value) {
+    return put('meta', { key, value });
+  }
+
+  // ---- kids ----
+  async function listKids() {
+    const kids = await getAll('kids');
+    return kids.sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+  }
+
+  function saveKid(kid) {
+    return put('kids', { ...kid, updated_at: MG.util.nowIso() });
+  }
+
+  // Deletes the kid and everything recorded for them on this device.
+  async function deleteKid(kidId) {
+    const db = await open();
+    const tx = db.transaction(DATA_STORES, 'readwrite');
+    tx.objectStore('kids').delete(kidId);
+    for (const store of ['sessions', 'attempts', 'skill_overrides']) {
+      const idx = tx.objectStore(store).index('kid_id');
+      idx.openKeyCursor(IDBKeyRange.only(kidId)).onsuccess = (e) => {
+        const cur = e.target.result;
+        if (cur) {
+          tx.objectStore(store).delete(cur.primaryKey);
+          cur.continue();
+        }
+      };
+    }
+    await txDone(tx);
+  }
+
+  // ---- sessions ----
+  async function startSession(kidId) {
+    const s = { id: MG.util.uuid(), kid_id: kidId, started_at: MG.util.nowIso(), ended_at: null };
+    await put('sessions', s);
+    return s;
+  }
+
+  async function endSession(session) {
+    if (!session) return;
+    await put('sessions', { ...session, ended_at: MG.util.nowIso() });
+  }
+
+  // ---- backup and restore ----
+  async function exportAll() {
+    const data = {};
+    for (const store of DATA_STORES) data[store] = await getAll(store);
+    return data;
+  }
+
+  // Writes the records chosen by MG.backup.planMerge in one transaction, so a
+  // restore either lands completely or not at all.
+  async function applyMerge(plan) {
+    const db = await open();
+    const tx = db.transaction(DATA_STORES, 'readwrite');
+    for (const store of DATA_STORES) {
+      for (const rec of plan.put[store] || []) tx.objectStore(store).put(rec);
+    }
+    await txDone(tx);
+  }
+
+  // Ask the browser not to clear our data when space runs low. Chrome grants
+  // this to installed (home-screen) apps; Safari grants it more readily to them.
+  async function requestPersistence() {
+    try {
+      if (!navigator.storage || !navigator.storage.persist) return null;
+      if (await navigator.storage.persisted()) return true;
+      return await navigator.storage.persist();
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function isPersisted() {
+    try {
+      if (!navigator.storage || !navigator.storage.persisted) return null;
+      return await navigator.storage.persisted();
+    } catch (e) {
+      return null;
+    }
+  }
+
+  return {
+    DB_VERSION, DATA_STORES, open,
+    getMeta, setMeta,
+    listKids, saveKid, deleteKid, getAllByKid,
+    startSession, endSession,
+    exportAll, applyMerge,
+    requestPersistence, isPersisted,
+  };
+})();

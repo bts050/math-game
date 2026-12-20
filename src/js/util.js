@@ -1,0 +1,46 @@
+// util.js: small helpers shared by every other file.
+// All source files share one global namespace, MG, and are concatenated in the
+// order listed in tools/build.js. This file must come first.
+var MG = globalThis.MG || (globalThis.MG = {});
+
+MG.util = (() => {
+  // Random UUID made on the device. crypto.randomUUID only exists on secure
+  // origins (https or localhost), so fall back to getRandomValues, which works
+  // on plain http too (testing on a tablet over home Wi-Fi).
+  function uuid() {
+    const c = globalThis.crypto;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+    const b = new Uint8Array(16);
+    c.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; // version 4
+    b[8] = (b[8] & 0x3f) | 0x80; // variant
+    const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+
+  function nowIso() {
+    return new Date().toISOString();
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[ch]);
+  }
+
+  function daysBetween(isoA, isoB) {
+    return Math.floor((new Date(isoB) - new Date(isoA)) / 86400000);
+  }
+
+  // "20 Dec 2026" in the device's own language.
+  function formatDate(iso) {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch (e) {
+      return iso.slice(0, 10);
+    }
+  }
+
+  return { uuid, nowIso, escapeHtml, daysBetween, formatDate };
+})();

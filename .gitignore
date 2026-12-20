@@ -1,0 +1,5 @@
+# Build output (made by `node tools/build.js`; GitHub Actions builds it for Pages)
+dist/
+node_modules/
+.DS_Store
+Thumbs.db
