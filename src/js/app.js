@@ -4,16 +4,31 @@ MG.app = (() => {
   // Replaced by tools/build.js with a short hash of the built files.
   const version = '@@VERSION@@';
   const state = { screen: null, params: {}, session: null };
+  // Screens where a kid is playing in one band; a sitting spans all of them.
+  const KID_SCREENS = ['kid', 'skill', 'play'];
+  let leaveHook = null;
+
+  // A screen can ask to be told when it is left (to remove key listeners).
+  function onLeave(fn) {
+    leaveHook = fn;
+  }
 
   async function go(screen, params = {}) {
+    if (leaveHook) {
+      const fn = leaveHook;
+      leaveHook = null;
+      try { fn(); } catch (e) { console.error(e); }
+    }
     // A sitting ("session") starts when a kid opens a grade and ends when they
     // leave it (back to players, or Change grade).
-    if (state.session && screen !== 'kid') {
+    const sameSitting = state.session && KID_SCREENS.includes(screen)
+      && state.session.kid_id === params.kidId && state.session.band === params.band;
+    if (state.session && !sameSitting) {
       const s = state.session;
       state.session = null;
       MG.storage.endSession(s).catch(() => {});
     }
-    if (screen === 'kid' && !state.session) {
+    if (KID_SCREENS.includes(screen) && !state.session) {
       state.session = await MG.storage.startSession(params.kidId, params.band);
     }
     state.screen = screen;
@@ -55,7 +70,7 @@ MG.app = (() => {
   window.addEventListener('error', (e) => MG.ui.toast(`Error: ${e.message}`, 5000));
   window.addEventListener('unhandledrejection', (e) => MG.ui.toast(`Error: ${e.reason && e.reason.message ? e.reason.message : e.reason}`, 5000));
 
-  return { version, state, go, boot };
+  return { version, state, go, boot, onLeave };
 })();
 
 if (typeof document !== 'undefined') MG.app.boot();

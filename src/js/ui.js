@@ -6,10 +6,11 @@ MG.ui = (() => {
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const esc = (s) => MG.util.escapeHtml(s);
 
-  function render(html) {
+  // keepScroll: redraw the same screen without jumping to the top (play screen).
+  function render(html, { keepScroll = false } = {}) {
     const app = $('#app');
     app.innerHTML = html;
-    window.scrollTo(0, 0);
+    if (!keepScroll) window.scrollTo(0, 0);
     return app;
   }
 

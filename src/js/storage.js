@@ -132,6 +132,20 @@ MG.storage = (() => {
     await txDone(tx);
   }
 
+  // ---- attempts and overrides ----
+  function saveAttempt(attempt) {
+    return put('attempts', attempt);
+  }
+
+  async function attemptsFor(kidId, skillId) {
+    const db = await open();
+    return reqP(db.transaction('attempts').objectStore('attempts').index('kid_skill').getAll([kidId, skillId]));
+  }
+
+  async function getOverride(kidId, skillId) {
+    return (await get('skill_overrides', [kidId, skillId])) || null;
+  }
+
   // ---- sessions ----
   async function startSession(kidId, band) {
     const s = { id: MG.util.uuid(), kid_id: kidId, band, started_at: MG.util.nowIso(), ended_at: null };
@@ -187,6 +201,7 @@ MG.storage = (() => {
     DB_VERSION, DATA_STORES, open,
     getMeta, setMeta,
     listKids, saveKid, deleteKid, getAllByKid,
+    saveAttempt, attemptsFor, getOverride,
     startSession, endSession,
     exportAll, applyMerge,
     requestPersistence, isPersisted,

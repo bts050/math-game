@@ -155,13 +155,25 @@ MG.screens = (() => {
     const skills = MG.skills.forBand(bandId);
     const readAloud = k.settings?.read_aloud;
 
-    const tiles = skills.map((s) => `
-      <div class="skill ${s.status}">
+    const stars = {};
+    for (const s of skills.filter((x) => x.status === 'ready')) {
+      stars[s.id] = MG.progress.skillSummary(await MG.storage.attemptsFor(k.id, s.id)).stars;
+    }
+    const tiles = skills.map((s) => (s.status === 'ready' ? `
+      <button class="skill ready" data-skill="${esc(s.id)}">
         <span class="s-icon" aria-hidden="true">${s.icon}</span>
         <span class="s-name">${esc(s.name)}</span>
         <span class="s-ch">${esc(s.chapters)}</span>
-        ${s.status === 'planned' ? '<span class="badge">Coming soon</span>' : ''}
-      </div>`).join('');
+        <span class="badge ${stars[s.id] ? 'stars-badge' : 'priority'}">${stars[s.id] ? `★ ${stars[s.id]}` : 'Play!'}</span>
+      </button>` : `
+      <div class="skill planned">
+        <span class="s-icon" aria-hidden="true">${s.icon}</span>
+        <span class="s-name">${esc(s.name)}</span>
+        <span class="s-ch">${esc(s.chapters)}</span>
+        <span class="badge">Coming soon</span>
+      </div>`)).join('');
+    const anyReady = skills.some((s) => s.status === 'ready');
+    const greeting = anyReady ? 'Pick a game to play.' : 'Your math games are being built. They will show up here soon!';
 
     render(`
       <div class="screen">
@@ -177,14 +189,17 @@ MG.screens = (() => {
           ${readAloud ? '<button class="icon-btn" id="speak" aria-label="Read aloud">🔊</button>' : ''}
           <button class="btn secondary" id="change-grade">Change grade</button>
         </div>
-        <div class="note">Your math games are being built. They will show up here soon!</div>
+        <div class="note">${greeting}</div>
         <div class="skill-grid">${tiles}</div>
       </div>`);
 
     $('#back').onclick = () => MG.app.go('who');
     $('#change-grade').onclick = () => MG.app.go('grade', { kidId: k.id });
     const sp = $('#speak');
-    if (sp) sp.onclick = () => MG.ui.speak(`Hi ${k.display_name}! Your math games are being built. They will show up here soon!`);
+    if (sp) sp.onclick = () => MG.ui.speak(`Hi ${k.display_name}! ${greeting}`);
+    $$('[data-skill]').forEach((b) => {
+      b.onclick = () => MG.app.go('skill', { kidId: k.id, band: bandId, skillId: b.dataset.skill });
+    });
   }
 
   // ---------------- Parent page ----------------
