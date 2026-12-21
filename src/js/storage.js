@@ -4,10 +4,11 @@
 //
 // Stores (schema version 1):
 //   kids            keyPath id         one record per kid
-//   sessions        keyPath id         one sitting at the game (index kid_id)
+//   sessions        keyPath id         one sitting at the game, in one band (index kid_id)
 //   attempts        keyPath id         one problem played (index kid_id)
 //   skill_overrides keyPath [kid_id, skill_id]  a parent's per-skill change
-//   meta            keyPath key        device settings: device_name, last_backup_at
+//   meta            keyPath key        device settings: device_name, last_backup_at,
+//                                      last_band:<kid id> (grade last picked, this device only)
 //
 // To change the schema: bump DB_VERSION, add an `if (old < N)` block in
 // upgrade(), and keep old data readable. Never delete a store that may hold
@@ -115,8 +116,9 @@ MG.storage = (() => {
   // Deletes the kid and everything recorded for them on this device.
   async function deleteKid(kidId) {
     const db = await open();
-    const tx = db.transaction(DATA_STORES, 'readwrite');
+    const tx = db.transaction([...DATA_STORES, 'meta'], 'readwrite');
     tx.objectStore('kids').delete(kidId);
+    tx.objectStore('meta').delete(`last_band:${kidId}`);
     for (const store of ['sessions', 'attempts', 'skill_overrides']) {
       const idx = tx.objectStore(store).index('kid_id');
       idx.openKeyCursor(IDBKeyRange.only(kidId)).onsuccess = (e) => {
@@ -131,8 +133,8 @@ MG.storage = (() => {
   }
 
   // ---- sessions ----
-  async function startSession(kidId) {
-    const s = { id: MG.util.uuid(), kid_id: kidId, started_at: MG.util.nowIso(), ended_at: null };
+  async function startSession(kidId, band) {
+    const s = { id: MG.util.uuid(), kid_id: kidId, band, started_at: MG.util.nowIso(), ended_at: null };
     await put('sessions', s);
     return s;
   }

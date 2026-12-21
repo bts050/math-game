@@ -30,7 +30,7 @@ src/
     backup.js           backup file format, validation, combine rules (pure, tested in Node)
     ui.js               render, toast, confirm dialog, banner, read-aloud
     pwa.js              service worker registration, update banner, install prompt
-    screens.js          screens: who's playing, kid home, parent page, add/edit kid
+    screens.js          screens: who's playing, which grade?, kid home, parent page, add/edit kid
     app.js              screen switching, sittings (sessions), boot. Must be last.
 public/                 copied to dist/ as they are
   sw.js                 service worker (its @@VERSION@@ is stamped at build time)
@@ -53,6 +53,8 @@ test/                   node:test tests: backup rules, build output, skill catal
 
 ## Grade bands and curriculum
 
+**A player is not tied to a grade.** After tapping their avatar, each kid picks the grade (band) they want to play, every time; the last pick is remembered on that device and marked "Last time". Progress is per skill, and skill ids carry the band (`g1.…`, `g5.…`), so playing both grades keeps both histories apart.
+
 Stored as band + skill + tier so later grades slot in without data changes. Each skill in `skills.js` names its curriculum and chapters, so a future band can map to a different book (the school leaves Dimensions Math at grade 6).
 
 **Grade 1 (`g1`, Dimensions Math 1A and 1B), in unlock order:** Story to equation (priority) · Missing numbers and + or − (priority) · Number bonds · Add: count on and make 10 · Subtract: count back and from 10 · Comparing with bars · Tens and ones · Add and subtract within 100.
@@ -65,11 +67,11 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 
 | Store | Key | Fields |
 | --- | --- | --- |
-| kids | id | display_name, avatar, band (g1/g5), grade, settings {read_aloud, timer}, created_at, updated_at |
-| sessions | id | kid_id, started_at, ended_at |
+| kids | id | display_name, avatar, settings {read_aloud, timer}, created_at, updated_at (no grade: chosen each time they play) |
+| sessions | id | kid_id, band, started_at, ended_at |
 | attempts | id | kid_id, session_id, skill_id, tier, mode, problem, steps, setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version, created_at |
 | skill_overrides | [kid_id, skill_id] | unlocked, start_tier, updated_at |
-| meta | key | device_name, last_backup_at |
+| meta | key | device_name, last_backup_at, last_band:<kid id> (not in backups) |
 
 Ids are random UUIDs made on the device. Restore combines by id and never deletes (rules at the top of `backup.js`).
 

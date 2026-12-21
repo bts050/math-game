@@ -1,6 +1,7 @@
 // screens.js: the screens of the foundation release.
 //   who      "Who's playing?" avatar picker, with the hold-to-open gear
-//   kid      a kid's home: their band's skill map (skills arrive in later PRs)
+//   grade    "Which grade?" a kid picks the grade (band) they want to play
+//   kid      a kid's home for the chosen band: its skill map (skills arrive in later PRs)
 //   parent   parent page: players, backup and restore, this device
 //   kidForm  add or edit a kid
 // Each screen is a function that renders into #app and wires its own events.
@@ -17,7 +18,6 @@ MG.screens = (() => {
       <button class="kid-card" data-kid="${esc(k.id)}">
         ${avatarHtml(k.avatar)}
         <span class="name">${esc(k.display_name)}</span>
-        <span class="grade">${esc(MG.skills.BANDS[k.band]?.name || '')}</span>
       </button>`).join('');
 
     render(`
@@ -36,7 +36,7 @@ MG.screens = (() => {
       </div>`);
 
     $$('[data-kid]').forEach((b) => {
-      b.onclick = () => MG.app.go('kid', { kidId: b.dataset.kid });
+      b.onclick = () => MG.app.go('grade', { kidId: b.dataset.kid });
     });
     wireGear();
   }
@@ -102,13 +102,57 @@ MG.screens = (() => {
     gear.addEventListener('blur', stop);
   }
 
-  // ---------------- Kid home ----------------
-  async function kid({ kidId }) {
+  // ---------------- Which grade? ----------------
+  // Each player picks the grade they want to play every time they start, so
+  // either kid can try the other band. The last choice is remembered on this
+  // device only (meta last_band:<kid id>) and marked "Last time".
+  async function grade({ kidId }) {
     const kids = await MG.storage.listKids();
     const k = kids.find((x) => x.id === kidId);
     if (!k) return MG.app.go('who');
-    const band = MG.skills.BANDS[k.band];
-    const skills = MG.skills.forBand(k.band);
+    const last = await MG.storage.getMeta(`last_band:${k.id}`);
+
+    const cards = Object.values(MG.skills.BANDS).map((b) => `
+      <button class="grade-card ${b.id === last ? 'last' : ''}" data-band="${b.id}">
+        <span class="g-num" aria-hidden="true">${b.grade}</span>
+        <span class="g-name">${esc(b.name)}</span>
+        <span class="muted small">${esc(b.curriculum)}</span>
+        ${b.id === last ? '<span class="badge priority">Last time</span>' : ''}
+      </button>`).join('');
+
+    render(`
+      <div class="screen">
+        <div class="topbar">
+          <button class="icon-btn" id="back" aria-label="Back to players">←</button>
+          <div class="hello">
+            ${avatarHtml(k.avatar, 'sm')}
+            <h1>Hi, ${esc(k.display_name)}!</h1>
+          </div>
+          ${k.settings?.read_aloud ? '<button class="icon-btn" id="speak" aria-label="Read aloud">🔊</button>' : ''}
+        </div>
+        <h2 class="who-title">Which grade do you want to play?</h2>
+        <div class="grade-grid">${cards}</div>
+      </div>`);
+
+    $('#back').onclick = () => MG.app.go('who');
+    const sp = $('#speak');
+    if (sp) sp.onclick = () => MG.ui.speak(`Hi ${k.display_name}! Which grade do you want to play?`);
+    $$('[data-band]').forEach((b) => {
+      b.onclick = async () => {
+        await MG.storage.setMeta(`last_band:${k.id}`, b.dataset.band);
+        MG.app.go('kid', { kidId: k.id, band: b.dataset.band });
+      };
+    });
+  }
+
+  // ---------------- Kid home ----------------
+  async function kid({ kidId, band: bandId }) {
+    const kids = await MG.storage.listKids();
+    const k = kids.find((x) => x.id === kidId);
+    if (!k) return MG.app.go('who');
+    if (!MG.skills.BANDS[bandId]) return MG.app.go('grade', { kidId });
+    const band = MG.skills.BANDS[bandId];
+    const skills = MG.skills.forBand(bandId);
     const readAloud = k.settings?.read_aloud;
 
     const tiles = skills.map((s) => `
@@ -127,16 +171,18 @@ MG.screens = (() => {
             ${avatarHtml(k.avatar, 'sm')}
             <div>
               <h1>Hi, ${esc(k.display_name)}!</h1>
-              <div class="muted">${esc(band?.name || '')}<span class="band-curriculum"> · ${esc(band?.curriculum || '')}</span></div>
+              <div class="muted">${esc(band.name)}<span class="band-curriculum"> · ${esc(band.curriculum)}</span></div>
             </div>
           </div>
           ${readAloud ? '<button class="icon-btn" id="speak" aria-label="Read aloud">🔊</button>' : ''}
+          <button class="btn secondary" id="change-grade">Change grade</button>
         </div>
         <div class="note">Your math games are being built. They will show up here soon!</div>
         <div class="skill-grid">${tiles}</div>
       </div>`);
 
     $('#back').onclick = () => MG.app.go('who');
+    $('#change-grade').onclick = () => MG.app.go('grade', { kidId: k.id });
     const sp = $('#speak');
     if (sp) sp.onclick = () => MG.ui.speak(`Hi ${k.display_name}! Your math games are being built. They will show up here soon!`);
   }
@@ -155,7 +201,7 @@ MG.screens = (() => {
         ${avatarHtml(k.avatar, 'sm')}
         <div class="grow">
           <div class="title">${esc(k.display_name)}</div>
-          <div class="muted small">${esc(MG.skills.BANDS[k.band]?.name || '')}${k.settings?.read_aloud ? ' · read-aloud on' : ''}${k.settings?.timer ? ' · timer on' : ''}</div>
+          <div class="muted small">Read-aloud ${k.settings?.read_aloud ? 'on' : 'off'} · timer ${k.settings?.timer ? 'on' : 'off'}</div>
         </div>
         <button class="btn secondary" data-edit="${esc(k.id)}">Edit</button>
       </div>`).join('');
@@ -310,17 +356,12 @@ MG.screens = (() => {
     const k = existing || {
       display_name: '',
       avatar: (MG.avatars.LIST.find((a) => !usedAvatars.has(a.id)) || MG.avatars.LIST[0]).id,
-      band: 'g1',
       settings: { read_aloud: true, timer: false },
     };
 
     const avatarOpts = MG.avatars.LIST.map((a) => `
       <input type="radio" name="avatar" id="av-${a.id}" value="${a.id}" ${a.id === k.avatar ? 'checked' : ''}>
       <label for="av-${a.id}" style="background:${a.color}" aria-label="${a.id}">${a.emoji}</label>`).join('');
-
-    const bandOpts = Object.values(MG.skills.BANDS).map((b) => `
-      <input type="radio" name="band" id="band-${b.id}" value="${b.id}" ${b.id === k.band ? 'checked' : ''}>
-      <label for="band-${b.id}">${esc(b.name)}<span class="small muted">${esc(b.curriculum)}</span></label>`).join('');
 
     render(`
       <div class="screen">
@@ -336,10 +377,6 @@ MG.screens = (() => {
           <div class="field">
             <span class="label">Avatar</span>
             <div class="avatar-pick">${avatarOpts}</div>
-          </div>
-          <div class="field">
-            <span class="label">Grade</span>
-            <div class="seg">${bandOpts}</div>
           </div>
           <div class="field">
             <span class="label">Settings</span>
@@ -367,13 +404,13 @@ MG.screens = (() => {
         return toast('Please type a name');
       }
       const now = MG.util.nowIso();
-      const band = $('input[name="band"]:checked').value;
+      // No grade on the player: they choose it each time they play.
+      // (band and grade from early test builds are dropped on save.)
+      const { band: _band, grade: _grade, ...base } = existing || { id: MG.util.uuid(), created_at: now };
       const rec = {
-        ...(existing || { id: MG.util.uuid(), created_at: now }),
+        ...base,
         display_name: name,
         avatar: $('input[name="avatar"]:checked').value,
-        band,
-        grade: MG.skills.BANDS[band].grade,
         settings: {
           ...(existing?.settings || {}),
           read_aloud: $('#read-aloud').checked,
@@ -401,5 +438,5 @@ MG.screens = (() => {
     }
   }
 
-  return { who, kid, parent, kidForm };
+  return { who, grade, kid, parent, kidForm };
 })();
