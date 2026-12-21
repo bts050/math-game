@@ -6,14 +6,15 @@ MG.app = (() => {
   const state = { screen: null, params: {}, session: null };
 
   async function go(screen, params = {}) {
-    // A sitting ("session") starts when a kid is picked and ends when they leave.
+    // A sitting ("session") starts when a kid opens a grade and ends when they
+    // leave it (back to players, or Change grade).
     if (state.session && screen !== 'kid') {
       const s = state.session;
       state.session = null;
       MG.storage.endSession(s).catch(() => {});
     }
     if (screen === 'kid' && !state.session) {
-      state.session = await MG.storage.startSession(params.kidId);
+      state.session = await MG.storage.startSession(params.kidId, params.band);
     }
     state.screen = screen;
     state.params = params;
