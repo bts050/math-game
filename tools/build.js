@@ -24,6 +24,7 @@ const SCRIPTS = [
   'js/templates/g1_story.js',
   'js/templates/g1_missing.js',
   'js/ui.js',
+  'js/glossary.js',
   'js/pwa.js',
   'js/screens.js',
   'js/play.js',

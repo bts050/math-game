@@ -8,7 +8,8 @@
 //   attempts        keyPath id         one problem played (index kid_id)
 //   skill_overrides keyPath [kid_id, skill_id]  a parent's per-skill change
 //   meta            keyPath key        device settings: device_name, last_backup_at,
-//                                      last_band:<kid id> (grade last picked, this device only)
+//                                      last_band:<kid id> (grade last picked, this device only),
+//                                      seen_terms:<kid id> (math words already introduced)
 //
 // To change the schema: bump DB_VERSION, add an `if (old < N)` block in
 // upgrade(), and keep old data readable. Never delete a store that may hold
@@ -119,6 +120,7 @@ MG.storage = (() => {
     const tx = db.transaction([...DATA_STORES, 'meta'], 'readwrite');
     tx.objectStore('kids').delete(kidId);
     tx.objectStore('meta').delete(`last_band:${kidId}`);
+    tx.objectStore('meta').delete(`seen_terms:${kidId}`);
     for (const store of ['sessions', 'attempts', 'skill_overrides']) {
       const idx = tx.objectStore(store).index('kid_id');
       idx.openKeyCursor(IDBKeyRange.only(kidId)).onsuccess = (e) => {

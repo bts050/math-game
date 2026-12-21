@@ -1,0 +1,166 @@
+// glossary.js: math words a kid can tap to have explained ("whole", "part",
+// "number bond", "related facts").
+//
+// Any text drawn with MG.glossary.markup() gets each known word as a button
+// with a dotted underline. Tapping it opens a card with a picture, a one-line
+// meaning and a 🔊 button. The first time a kid meets a word marked `intro`
+// in a learn step, the same card opens by itself as "New word!" (play.js
+// asks for it; which words a kid has seen is kept per device in meta
+// `seen_terms:<kid id>`).
+//
+// To add a word for a later skill: MG.glossary.add({ id, word, match, def,
+// say, intro, picture }). `match` is a regular-expression source for the
+// word and its plural; `say` is the meaning as it should be read aloud.
+// Term ids are stored (seen_terms), so never rename one once shipped.
+
+MG.glossary = (() => {
+  const terms = {};
+  let order = []; // longest match first, so "number bond" wins over a shorter word
+  let pattern = null;
+
+  function add(term) {
+    terms[term.id] = term;
+    order = Object.values(terms).sort((a, b) => b.match.length - a.match.length);
+    pattern = new RegExp(`\\b(${order.map((t) => t.match).join('|')})\\b`, 'gi');
+  }
+
+  const idFor = (text) => {
+    const t = order.find((x) => new RegExp(`^(?:${x.match})$`, 'i').test(text));
+    return t ? t.id : null;
+  };
+
+  // Ids of the known words in `text`, in the order they first appear.
+  function termsIn(text) {
+    const found = [];
+    for (const m of String(text || '').matchAll(pattern)) {
+      const id = idFor(m[1]);
+      if (id && !found.includes(id)) found.push(id);
+    }
+    return found;
+  }
+
+  // Escaped HTML of `text` with each known word as a tappable button.
+  function markup(text) {
+    return MG.util.escapeHtml(String(text || '')).replace(pattern, (w) => {
+      const id = idFor(w);
+      return id ? `<button type="button" class="term" data-term="${id}" aria-label="${w}: what does it mean?">${w}</button>` : w;
+    });
+  }
+
+  // ---------- pictures: 3 orange and 2 blue counters make 5 ----------
+
+  // hl: 'whole' rings all the counters and the whole; 'part' rings the 3
+  // orange counters and their part; labels: write "whole" and "part" beside
+  // the bond.
+  function bondPicture({ hl = null, labels = false } = {}) {
+    const dot = (x, c) => `<circle cx="${x}" cy="32" r="13" class="cnt ${c}"></circle>`;
+    const ring = hl === 'whole'
+      ? '<rect x="40" y="10" width="220" height="44" rx="22" class="hl"></rect>'
+      : hl === 'part' ? '<rect x="40" y="10" width="124" height="44" rx="22" class="hl"></rect>' : '';
+    const node = (x, y, v, cls) => `<circle cx="${x}" cy="${y}" r="25" class="node ${cls}"></circle>
+      <text x="${x}" y="${y}" dy="0.36em" text-anchor="middle" class="num">${v}</text>`;
+    const label = (x, y, t, anchor) => (labels ? `<text x="${x}" y="${y}" dy="0.36em" text-anchor="${anchor}" class="lbl">${t}</text>` : '');
+    return `
+      <svg class="term-svg" viewBox="0 0 300 212" role="img" aria-label="3 orange and 2 blue make 5. Number bond: whole 5, parts 3 and 2.">
+        ${ring}
+        ${dot(62, 'o')}${dot(102, 'o')}${dot(142, 'o')}${dot(198, 'b')}${dot(238, 'b')}
+        <line x1="150" y1="100" x2="95" y2="176"></line>
+        <line x1="150" y1="100" x2="205" y2="176"></line>
+        ${node(150, 96, 5, hl === 'whole' ? 'on' : '')}
+        ${node(95, 180, 3, `o ${hl === 'part' ? 'on' : ''}`)}
+        ${node(205, 180, 2, 'b')}
+        ${label(184, 96, 'whole', 'start')}
+        ${label(60, 180, 'part', 'end')}
+        ${label(240, 180, 'part', 'start')}
+      </svg>`;
+  }
+
+  add({
+    id: 'whole',
+    word: 'whole',
+    match: 'wholes?',
+    intro: true,
+    def: 'The whole is all of them put together. 3 and 2 make 5, so 5 is the whole.',
+    say: 'The whole is all of them put together. 3 and 2 make 5, so 5 is the whole.',
+    picture: () => bondPicture({ hl: 'whole' }),
+  });
+  add({
+    id: 'part',
+    word: 'part',
+    match: 'parts?',
+    intro: true,
+    def: 'A part is one piece of the whole. 3 and 2 are the parts of 5.',
+    say: 'A part is one piece of the whole. 3 and 2 are the parts of 5.',
+    picture: () => bondPicture({ hl: 'part' }),
+  });
+  add({
+    id: 'bond',
+    word: 'number bond',
+    match: 'number bonds?',
+    intro: true,
+    def: 'A number bond shows a whole and its two parts. The whole is on top. The parts are below.',
+    say: 'A number bond shows a whole and its two parts. The whole is on top. The parts are below.',
+    picture: () => bondPicture({ labels: true }),
+  });
+  add({
+    id: 'related',
+    word: 'related facts',
+    match: 'related facts?',
+    intro: true,
+    def: 'Related facts use the same three numbers. They come from one number bond.',
+    say: 'Related facts use the same three numbers. 3 plus 2 is 5, 2 plus 3 is 5, 5 minus 3 is 2, and 5 minus 2 is 3.',
+    picture: () => `${bondPicture()}
+      <div class="term-facts"><span>3 + 2 = 5</span><span>2 + 3 = 5</span><span>5 − 3 = 2</span><span>5 − 2 = 3</span></div>`,
+  });
+
+  // ---------- the card (browser only) ----------
+
+  let openNow = false;
+  const isOpen = () => openNow;
+
+  // Opens the card for term `id`. intro: "New word!" heading. speakNow: read
+  // it aloud at once (queued after anything already being read). Resolves
+  // when the card closes.
+  function show(id, { intro = false, speakNow = false } = {}) {
+    const t = terms[id];
+    if (!t) return Promise.resolve();
+    const esc = MG.util.escapeHtml;
+    const word = t.word.charAt(0).toUpperCase() + t.word.slice(1);
+    return new Promise((resolve) => {
+      const el = document.querySelector('#modal');
+      el.innerHTML = `
+        <div class="box term-card" role="dialog" aria-modal="true" aria-labelledby="term-title">
+          ${intro ? '<div class="term-new">New word!</div>' : ''}
+          <h2 id="term-title">${esc(word)}</h2>
+          <div class="term-pic">${t.picture()}</div>
+          <p class="term-def">${esc(t.def)}</p>
+          <div class="actions">
+            <button class="btn secondary" data-say>🔊 Hear it</button>
+            <button class="btn" data-close>Got it</button>
+          </div>
+        </div>`;
+      el.hidden = false;
+      openNow = true;
+      const done = () => {
+        el.hidden = true;
+        el.innerHTML = '';
+        el.onclick = null;
+        openNow = false;
+        document.removeEventListener('keydown', onKey, true);
+        resolve();
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(); }
+      };
+      document.addEventListener('keydown', onKey, true);
+      el.onclick = (e) => {
+        if (e.target.closest('[data-say]')) MG.ui.speak(t.say);
+        else if (e.target.closest('[data-close]') || e.target === el) done();
+      };
+      el.querySelector('[data-close]').focus();
+      if (speakNow) MG.ui.speak(t.say, { queue: true });
+    });
+  }
+
+  return { terms, add, termsIn, markup, show, isOpen };
+})();

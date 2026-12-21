@@ -50,7 +50,7 @@
       {
         id: `${prefix}related`,
         kind: 'number',
-        prompt: 'Work out the box.',
+        prompt: 'Use the related fact to work out the box.',
         eq: related,
         answer: b.answer,
         nudge: b.boxIsWhole

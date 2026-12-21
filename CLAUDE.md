@@ -34,6 +34,7 @@ src/
       g1_story.js       Story to equation
       g1_missing.js     Missing numbers and + or −
     ui.js               render, toast, confirm dialog, banner, read-aloud
+    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts)
     pwa.js              service worker registration, update banner, install prompt
     screens.js          screens: who's playing, which grade?, kid home, parent page, add/edit kid
     play.js             skill screen (pick a mode) and the play screen that runs any template
@@ -77,10 +78,11 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 - **Quick solve:** one answer, two tries. Wrong twice replays the learn-mode steps for that exact problem, then a new problem. Unlocks after 3 three-star learn problems on that skill.
 - **Stars, tiers, unlocks:** all in `progress.js` (rules at its top). Tier moves happen inside a sitting; `next_tier` on the last attempt is where the kid starts next time.
 - Templates only produce data; `play.js` draws any template. Step kinds: `choice` (buttons or number bonds), `tiles` (tap numbers into equation boxes), `number` (on-screen keypad; typing digits and Enter also work on a laptop).
+- **Math words:** words from `glossary.js` in step prompts and hints get a dotted underline; tapping one opens a card with a picture, a one-line meaning and 🔊. The first time a kid meets a word in a learn step the card opens by itself as "New word!" (once per kid per device, kept in meta `seen_terms:<kid id>`). Quick solve never opens it by itself.
 
 ### Adding a skill
 
-1. Write `src/js/templates/<band>_<name>.js` following the format in `templates/shared.js`, with 3 tiers and a nudge on every step. Register it as `MG.templates['<skill id>']`.
+1. Write `src/js/templates/<band>_<name>.js` following the format in `templates/shared.js`, with 3 tiers and a nudge on every step. Use the glossary words (whole, part, number bond, related fact) in step prompts so kids can tap them; add a new word with `MG.glossary.add` when a skill needs one. Register it as `MG.templates['<skill id>']`.
 2. Add the file to `SCRIPTS` in `tools/build.js` (after `templates/shared.js`).
 3. Set the skill's `status: 'ready'` in `skills.js`.
 4. Add it to `test/templates.test.js`: generate thousands per tier and check ranges, that every equation holds, and that the steps agree with the answer.
@@ -94,7 +96,7 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 | sessions | id | kid_id, band, started_at, ended_at |
 | attempts | id | kid_id, session_id, skill_id, tier, next_tier (tier after this problem's move; where the kid starts next time), mode (process/solve), problem (the whole generated problem, so it can be replayed), steps [{id, wrong, nudges, shown}], setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version (skill@version), created_at |
 | skill_overrides | [kid_id, skill_id] | unlocked, start_tier, updated_at |
-| meta | key | device_name, last_backup_at, last_band:<kid id> (not in backups) |
+| meta | key | device_name, last_backup_at, last_band:<kid id>, seen_terms:<kid id> (not in backups) |
 
 Ids are random UUIDs made on the device. Restore combines by id and never deletes (rules at the top of `backup.js`).
 

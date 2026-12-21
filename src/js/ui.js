@@ -70,10 +70,11 @@ MG.ui = (() => {
 
   // Read-aloud with the browser's built-in speech: no outside service, works
   // offline on Android, iPad and Windows once a voice is installed.
-  function speak(text) {
+  // queue: wait for anything already being read instead of cutting it off.
+  function speak(text, { queue = false } = {}) {
     try {
       if (!('speechSynthesis' in window)) return false;
-      speechSynthesis.cancel();
+      if (!queue) speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.rate = 0.9;
       speechSynthesis.speak(u);

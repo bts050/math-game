@@ -13,6 +13,7 @@
 
 (() => {
   const { $, $$, esc, render, toast, avatarHtml } = MG.ui;
+  const words = (text) => MG.glossary.markup(text); // escaped, with tappable math words
   const MODE_NAMES = { process: 'Learn the steps', solve: 'Quick solve' };
   const PRAISE = ['Yes!', 'Great!', 'Nice work!', 'That’s it!', 'Super!'];
 
@@ -122,6 +123,7 @@
       kid, band, skillId, mode, tpl,
       tier: Math.min(tier || 1, tpl.tiers), maxTier: tpl.tiers, right: 0, miss: 0, autoHint: false,
       sittingStars: 0,
+      seenTerms: new Set((await MG.storage.getMeta(`seen_terms:${kidId}`)) || []),
     };
     document.addEventListener('keydown', onKey);
     MG.app.onLeave(() => {
@@ -153,8 +155,9 @@
       P.level = 1; // switched on after two misses; not counted against the kid
       P.autoHint = false;
     }
-    draw();
+    // Read first, so a new-word card opening in draw() is read after the problem.
     if (P.kid.settings?.read_aloud) MG.ui.speak(problem.speak);
+    draw();
   }
 
   const currentStep = () => (P.mode === 'process' ? P.problem.steps[P.stepIndex] : P.problem.solve);
@@ -192,17 +195,45 @@
 
     $('#back').onclick = () => MG.app.go('skill', { kidId: P.kid.id, band: P.band, skillId: P.skillId });
     $('#speak').onclick = () => MG.ui.speak(P.problem.speak);
+    $$('[data-term]').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        markSeen([b.dataset.term]);
+        MG.glossary.show(b.dataset.term);
+      };
+    });
     wireStep();
+    introNewWords();
+  }
+
+  // The first time a kid meets a math word in a learn step, explain it once.
+  async function introNewWords() {
+    if (P.mode !== 'process' || P.phase !== 'step' || MG.glossary.isOpen()) return;
+    const fresh = MG.glossary.termsIn(currentStep().prompt)
+      .filter((id) => MG.glossary.terms[id].intro && !P.seenTerms.has(id));
+    if (!fresh.length) return;
+    markSeen(fresh);
+    const p = P;
+    for (const id of fresh) {
+      await MG.glossary.show(id, { intro: true, speakNow: !!P.kid.settings?.read_aloud });
+      if (P !== p) return; // left the screen
+    }
+  }
+
+  function markSeen(ids) {
+    const before = P.seenTerms.size;
+    ids.forEach((id) => P.seenTerms.add(id));
+    if (P.seenTerms.size !== before) MG.storage.setMeta(`seen_terms:${P.kid.id}`, [...P.seenTerms]);
   }
 
   function feedbackHtml() {
     if (!P.feedback) return '';
-    return `<div class="feedback ${P.feedback.kind}" role="status">${esc(P.feedback.text)}</div>`;
+    return `<div class="feedback ${P.feedback.kind}" role="status">${words(P.feedback.text)}</div>`;
   }
 
   function stepHtml() {
     const st = currentStep();
-    const nudge = P.level >= 1 && st.nudge && !(P.feedback && P.feedback.kind === 'bad') ? `<div class="feedback hint">💡 ${esc(st.nudge)}</div>` : '';
+    const nudge = P.level >= 1 && st.nudge && !(P.feedback && P.feedback.kind === 'bad') ? `<div class="feedback hint">💡 ${words(st.nudge)}</div>` : '';
     let body = '';
     if (st.kind === 'choice') {
       body = `<div class="choices ${st.options.some((o) => o.bond) ? 'bonds' : ''}">${st.options.map((o) => `
@@ -225,7 +256,7 @@
     const canHelp = P.mode === 'process' && P.level < 2;
     return `
       <div class="step-head">
-        <h2>${P.mode === 'process' ? `<span class="step-num">${P.stepIndex + 1}/${P.problem.steps.length}</span> ` : ''}${esc(st.prompt)}</h2>
+        <h2>${P.mode === 'process' ? `<span class="step-num">${P.stepIndex + 1}/${P.problem.steps.length}</span> ` : ''}${words(st.prompt)}</h2>
         ${canHelp ? '<button class="btn ghost" id="help">💡 Help</button>' : ''}
       </div>
       ${feedbackHtml()}${nudge}
@@ -275,7 +306,7 @@
     }
     const last = i === steps.length - 1;
     return `
-      <div class="step-head"><h2><span class="step-num">${i + 1}/${steps.length}</span> ${esc(st.prompt)}</h2></div>
+      <div class="step-head"><h2><span class="step-num">${i + 1}/${steps.length}</span> ${words(st.prompt)}</h2></div>
       ${i === 0 ? '<div class="feedback hint">Let’s look at how to solve it, step by step.</div>' : ''}
       ${shown}
       <div class="actions center">
@@ -320,7 +351,7 @@
   }
 
   function onKey(e) {
-    if (!P || P.phase !== 'step' || e.target.closest('input, textarea')) return;
+    if (!P || P.phase !== 'step' || MG.glossary.isOpen() || e.target.closest('input, textarea')) return;
     const st = currentStep();
     if (st.kind !== 'number') return;
     if (/^[0-9]$/.test(e.key)) pressKey(e.key);
