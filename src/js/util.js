@@ -42,5 +42,24 @@ MG.util = (() => {
     }
   }
 
-  return { uuid, nowIso, escapeHtml, daysBetween, formatDate };
+  // Random helpers for problem templates. `rng` defaults to Math.random; tests
+  // can pass their own.
+  function randInt(min, max, rng = Math.random) {
+    return min + Math.floor(rng() * (max - min + 1));
+  }
+
+  function pick(list, rng = Math.random) {
+    return list[Math.floor(rng() * list.length)];
+  }
+
+  function shuffle(list, rng = Math.random) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  return { uuid, nowIso, escapeHtml, daysBetween, formatDate, randInt, pick, shuffle };
 })();

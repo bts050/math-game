@@ -19,9 +19,15 @@ const SCRIPTS = [
   'js/avatars.js',
   'js/storage.js',
   'js/backup.js',
+  'js/progress.js',
+  'js/templates/shared.js',
+  'js/templates/g1_story.js',
+  'js/templates/g1_missing.js',
   'js/ui.js',
+  'js/glossary.js',
   'js/pwa.js',
   'js/screens.js',
+  'js/play.js',
   'js/app.js',
 ];
 

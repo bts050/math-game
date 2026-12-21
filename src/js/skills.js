@@ -18,8 +18,8 @@ MG.skills = (() => {
   const SKILLS = [
     // Grade 1. Story to equation comes first: the workbooks show the facts are
     // solid but setting up the story is not.
-    { id: 'g1.story_to_equation', band: 'g1', order: 1, priority: true, name: 'Story to equation', curriculum: DM, chapters: '1A and 1B, every operations chapter', icon: '📖' },
-    { id: 'g1.missing_numbers', band: 'g1', order: 2, priority: true, name: 'Missing numbers and + or −', curriculum: DM, chapters: '1A ch. 4–7', icon: '❓' },
+    { id: 'g1.story_to_equation', band: 'g1', order: 1, priority: true, status: 'ready', name: 'Story to equation', curriculum: DM, chapters: '1A and 1B, every operations chapter', icon: '📖' },
+    { id: 'g1.missing_numbers', band: 'g1', order: 2, priority: true, status: 'ready', name: 'Missing numbers and + or −', curriculum: DM, chapters: '1A ch. 4–7', icon: '❓' },
     { id: 'g1.number_bonds', band: 'g1', order: 3, name: 'Number bonds', curriculum: DM, chapters: '1A ch. 2, ch. 5', icon: '🔗' },
     { id: 'g1.make_ten', band: 'g1', order: 4, name: 'Add: count on and make 10', curriculum: DM, chapters: '1A ch. 3, ch. 6', icon: '➕' },
     { id: 'g1.subtract_from_ten', band: 'g1', order: 5, name: 'Subtract: count back and from 10', curriculum: DM, chapters: '1A ch. 4, ch. 7', icon: '➖' },

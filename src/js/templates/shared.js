@@ -1,0 +1,57 @@
+// templates/shared.js: the problem format every skill template produces, and
+// helpers the templates share. Templates are pure functions (no screen code),
+// so test/templates.test.js can generate thousands of problems in Node.
+//
+// A problem is plain data (it is stored with each attempt, so a problem can be
+// replayed later):
+//   { skill, tier, version,
+//     prompt: { kind: 'story', text, question } | { kind: 'equation', eq, question },
+//     speak:  text for read-aloud,
+//     data:   the numbers that made it,
+//     steps:  process-mode steps, in order (see step kinds below),
+//     solve:  the one step solve mode asks (a 'number' or 'choice' step),
+//     final:  { eq } the finished equation shown at the end }
+//
+// An equation (`eq`) is a list of tokens: numbers, operator strings ('+', '−',
+// '=', '○'), '□' (an empty box the kid fills) or '?' (the unknown, shown as a box
+// with a question mark).
+//
+// Step kinds (every step has id, kind, prompt, nudge, and `work`: what is added
+// to the work area once the step is right):
+//   choice  options: [{ id, label?, bond? }], correct: option id
+//   tiles   eq with '□' slots, tiles: numbers to tap, answer: numbers for the
+//           slots in order, anyOrder: true when the order may be swapped (+)
+//   number  eq with one '□' the keypad fills, answer: number
+//
+// A bond is { whole, parts: [a, b] }, each a number, '?' or '□'.
+
+MG.templates = MG.templates || {};
+
+MG.tpl = (() => {
+  const { randInt, pick, shuffle } = MG.util;
+  const MINUS = '−'; // the real minus sign, not a hyphen
+
+  const signChoice = (correct, nudge, opts = {}) => ({
+    id: 'sign',
+    kind: 'choice',
+    prompt: opts.prompt || 'Add or take away?',
+    options: [
+      { id: '+', label: '+', big: true },
+      { id: MINUS, label: MINUS, big: true },
+    ],
+    correct,
+    nudge,
+    work: opts.work || null,
+  });
+
+  // A number tile that is not one of `avoid`, near the problem's numbers.
+  function distractor(avoid, min, max, rng) {
+    for (let i = 0; i < 50; i++) {
+      const n = randInt(min, max, rng);
+      if (!avoid.includes(n)) return n;
+    }
+    return max + 1;
+  }
+
+  return { MINUS, randInt, pick, shuffle, signChoice, distractor };
+})();

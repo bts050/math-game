@@ -28,9 +28,16 @@ src/
     avatars.js          avatar list (emoji)
     storage.js          IndexedDB: stores, kids, sessions, backup export, merge writes
     backup.js           backup file format, validation, combine rules (pure, tested in Node)
+    progress.js         stars, tier moves, solve-mode unlock (pure, tested in Node)
+    templates/          one problem template per skill (pure, tested in Node)
+      shared.js         the problem format (read its header before writing a template)
+      g1_story.js       Story to equation
+      g1_missing.js     Missing numbers and + or −
     ui.js               render, toast, confirm dialog, banner, read-aloud
+    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts)
     pwa.js              service worker registration, update banner, install prompt
     screens.js          screens: who's playing, which grade?, kid home, parent page, add/edit kid
+    play.js             skill screen (pick a mode) and the play screen that runs any template
     app.js              screen switching, sittings (sessions), boot. Must be last.
 public/                 copied to dist/ as they are
   sw.js                 service worker (its @@VERSION@@ is stamped at build time)
@@ -39,7 +46,8 @@ public/                 copied to dist/ as they are
 tools/
   build.js              src/ + public/ → dist/ (one self-contained index.html + companions)
   serve.js              local test server at http://localhost:8080/math-game/
-test/                   node:test tests: backup rules, build output, skill catalogue
+test/                   node:test tests: backup rules, build output, skill catalogue, progress math,
+                        and thousands of generated problems per skill and tier
 .github/workflows/
   ci.yml                build + tests on every pull request
   pages.yml             build + tests + publish dist/ to GitHub Pages on every merge to main
@@ -63,15 +71,32 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 
 "Priority" skills target mistakes seen again and again in the kids' workbooks: setting up the equation from a story (grade 1) and fraction-of-the-remainder problems (grade 5). Each skill has 3 tiers. Process mode teaches the method one checked step at a time; solve mode unlocks after 3 three-star process runs. Later: grade 1 grouping/sharing and fractions (v1.1); grade 5 measurement, volume, geometry, graphs (v2); grade 3 band (v2); grades 6–8 wait for the new curriculum.
 
+## How play works
+
+- **Kid flow:** Who's playing → Which grade? → skill map → a skill → **Learn the steps** (process mode) or **Quick solve** (solve mode) → problems one after another.
+- **Learn the steps:** the template's steps, one at a time; the kid can't move on until the step is right. First wrong try (or the Help button) shows the step's nudge; a second wrong try on the same step shows the step (the right choice glows, or the answer appears faintly) and the kid copies it. Never shows the answer on the first miss.
+- **Quick solve:** one answer, two tries. Wrong twice replays the learn-mode steps for that exact problem, then a new problem. Unlocks after 3 three-star learn problems on that skill.
+- **Stars, tiers, unlocks:** all in `progress.js` (rules at its top). Tier moves happen inside a sitting; `next_tier` on the last attempt is where the kid starts next time.
+- Templates only produce data; `play.js` draws any template. Step kinds: `choice` (buttons or number bonds), `tiles` (tap numbers into equation boxes), `number` (on-screen keypad; typing digits and Enter also work on a laptop).
+- **Math words:** words from `glossary.js` in step prompts and hints get a dotted underline; tapping one opens a card with a picture, a one-line meaning and 🔊. The first time a kid meets a word in a learn step the card opens by itself as "New word!" (once per kid per device, kept in meta `seen_terms:<kid id>`). Quick solve never opens it by itself.
+
+### Adding a skill
+
+1. Write `src/js/templates/<band>_<name>.js` following the format in `templates/shared.js`, with 3 tiers and a nudge on every step. Use the glossary words (whole, part, number bond, related fact) in step prompts so kids can tap them; add a new word with `MG.glossary.add` when a skill needs one. Register it as `MG.templates['<skill id>']`.
+2. Add the file to `SCRIPTS` in `tools/build.js` (after `templates/shared.js`).
+3. Set the skill's `status: 'ready'` in `skills.js`.
+4. Add it to `test/templates.test.js`: generate thousands per tier and check ranges, that every equation holds, and that the steps agree with the answer.
+5. Bump the template's `VERSION` whenever its problems change meaning (it is stored with each attempt).
+
 ## Stored data (IndexedDB `math-game`, schema 1)
 
 | Store | Key | Fields |
 | --- | --- | --- |
 | kids | id | display_name, avatar, settings {read_aloud, timer}, created_at, updated_at (no grade: chosen each time they play) |
 | sessions | id | kid_id, band, started_at, ended_at |
-| attempts | id | kid_id, session_id, skill_id, tier, mode, problem, steps, setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version, created_at |
+| attempts | id | kid_id, session_id, skill_id, tier, next_tier (tier after this problem's move; where the kid starts next time), mode (process/solve), problem (the whole generated problem, so it can be replayed), steps [{id, wrong, nudges, shown}], setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version (skill@version), created_at |
 | skill_overrides | [kid_id, skill_id] | unlocked, start_tier, updated_at |
-| meta | key | device_name, last_backup_at, last_band:<kid id> (not in backups) |
+| meta | key | device_name, last_backup_at, last_band:<kid id>, seen_terms:<kid id> (not in backups) |
 
 Ids are random UUIDs made on the device. Restore combines by id and never deletes (rules at the top of `backup.js`).
 
