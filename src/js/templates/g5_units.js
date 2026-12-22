@@ -21,12 +21,16 @@
   const NAMES = ['Ali', 'Bella', 'Chen', 'Dev', 'Emma', 'Farah', 'Gabe', 'Hana', 'Ivan', 'Jia', 'Kofi', 'Lena', 'Mateo', 'Nora', 'Omar', 'Priya', 'Ravi', 'Sofia', 'Tomas', 'Yuki'];
   const THINGS = ['stamps', 'stickers', 'marbles', 'beads', 'cards', 'shells', 'coins', 'books'];
   const ITEMS = [
-    ['suitcase', 'suitcases', 'carry-on bag', 'carry-on bags'],
-    ['jacket', 'jackets', 'shirt', 'shirts'],
-    ['chair', 'chairs', 'stool', 'stools'],
-    ['scooter', 'scooters', 'skateboard', 'skateboards'],
-    ['tent', 'tents', 'sleeping bag', 'sleeping bags'],
+    ['suitcase', 'suitcases', 'carry-on bag', 'carry-on bags', '🧳', '👜'],
+    ['jacket', 'jackets', 'shirt', 'shirts', '🧥', '👕'],
+    ['chair', 'chairs', 'stool', 'stools', '🪑', '🪑'],
+    ['scooter', 'scooters', 'skateboard', 'skateboards', '🛴', '🛹'],
+    ['tent', 'tents', 'sleeping bag', 'sleeping bags', '⛺', '🛌'],
   ];
+  // Pictures for the question screen (see pictures.js).
+  const THING_EMOJI = { stamps: '📮', stickers: '⭐', marbles: '🔵', beads: '📿', cards: '🃏', shells: '🐚', coins: '🪙', books: '📚' };
+  const PEOPLE = ['🧒', '👧', '👦'];
+  const peopleCards = (rows, lines) => rows.map((r, i) => ({ emoji: PEOPLE[i % PEOPLE.length], name: r.name, line: lines[i] || '', ask: !!r.ask }));
   const TIMES = { 2: 'twice', 3: '3 times', 4: '4 times', 5: '5 times', 6: '6 times' };
 
   const names = (n, rng) => shuffle(NAMES, rng).slice(0, n);
@@ -142,7 +146,12 @@
       barsStep(rows, model, `${b} has the fewest, so ${b} is 1 unit. ${a} has ${TIMES[m]} as many, so ${m} units.`),
       ...s.steps,
     ];
-    return { text, question, steps, answer: s.answer, data: { type: total ? 'timesTotal' : 'timesDiff', m, unit, value, ask: askBig ? a : b } };
+    const picture = {
+      kind: 'cards',
+      cards: peopleCards(rows, [`${TIMES[m]} as many as ${b}`, '']),
+      footer: { emoji: THING_EMOJI[thing], text: total ? `${value} ${thing} altogether` : `${a} has ${value} more` },
+    };
+    return { text, question, steps, answer: s.answer, picture, data: { type: total ? 'timesTotal' : 'timesDiff', m, unit, value, ask: askBig ? a : b } };
   }
 
   // ---------- tier 2: three people ----------
@@ -186,7 +195,9 @@
     const nudge = chain
       ? `${c} has the fewest: 1 unit. ${b} has ${TIMES[mb]} as many as ${c}: ${mb} units. ${a} has ${TIMES[ma / mb]} as many as ${b}.`
       : `${c} has the fewest: 1 unit. ${a} is ${ma} units and ${b} is ${mb} units.`;
-    return { text, question: `How many ${thing} does ${rows[askRow].name} have?`, steps: [barsStep(rows, model, nudge), ...s.steps], answer: s.answer, data: { type: chain ? 'chain' : 'three', ma, mb, unit, value, ask: rows[askRow].name } };
+    const lines = chain ? [`${TIMES[ma / mb]} as many as ${b}`, `${TIMES[mb]} as many as ${c}`, ''] : [`${TIMES[ma]} as many as ${c}`, `${TIMES[mb]} as many as ${c}`, ''];
+    const picture = { kind: 'cards', cards: peopleCards(rows, lines), footer: { emoji: THING_EMOJI[thing], text: `${value} ${thing} altogether` } };
+    return { text, question: `How many ${thing} does ${rows[askRow].name} have?`, steps: [barsStep(rows, model, nudge), ...s.steps], answer: s.answer, picture, data: { type: chain ? 'chain' : 'three', ma, mb, unit, value, ask: rows[askRow].name } };
   }
 
   // ---------- tier 3: units with "more than" / "less than" ----------
@@ -226,12 +237,13 @@
       unitsNudge: `${a} has ${m} units, ${b} has 1 and ${c} has 1, plus a piece that is not a unit.`,
     });
     const nudge = `${b} is 1 unit. ${a} has ${TIMES[m]} as many: ${m} units. ${c} is 1 unit and an extra piece of ${k}.`;
-    return { text, question: `How many ${thing} does ${rows[askRow].name} have?`, steps: [barsStep(rows, model, nudge), ...s.steps], answer: s.answer, data: { type: 'more', m, k, unit, total, ask: rows[askRow].name } };
+    const picture = { kind: 'cards', cards: peopleCards(rows, [`${TIMES[m]} as many as ${b}`, '', `${k} more than ${b}`]), footer: { emoji: THING_EMOJI[thing], text: `${total} ${thing} altogether` } };
+    return { text, question: `How many ${thing} does ${rows[askRow].name} have?`, steps: [barsStep(rows, model, nudge), ...s.steps], answer: s.answer, picture, data: { type: 'more', m, k, unit, total, ask: rows[askRow].name } };
   }
 
   // p big items and q small items cost T; a small item costs k less.
   function tier3Prices(rng) {
-    const [big, bigs, small, smalls] = pick(ITEMS, rng);
+    const [big, bigs, small, smalls, bigEmoji, smallEmoji] = pick(ITEMS, rng);
     const p = randInt(2, 4, rng);
     const q = randInt(1, 3, rng);
     const unit = randInt(15, 120, rng);
@@ -306,7 +318,15 @@
         work: null,
       });
     }
-    return { text, question, steps, answer: askBig ? unit + k : unit, data: { type: 'prices', p, q, k, unit, total, ask: askBig ? big : small } };
+    const picture = {
+      kind: 'cards',
+      cards: [
+        { emoji: bigEmoji.repeat(p), name: `${p} ${bigs}`, line: askBig ? `1 ${big} costs ?` : '', ask: askBig },
+        { emoji: smallEmoji.repeat(q), name: qWords, line: `$${k} less each`, ask: !askBig },
+      ],
+      footer: { emoji: '💲', text: `$${total} altogether` },
+    };
+    return { text, question, steps, answer: askBig ? unit + k : unit, picture, data: { type: 'prices', p, q, k, unit, total, ask: askBig ? big : small } };
   }
 
   function generate(tier, rng = Math.random) {
@@ -321,6 +341,7 @@
       steps: g.steps,
       solve: { id: 'solve', kind: 'number', prompt: 'What is the answer?', eq: ['□'], answer: g.answer, maxDigits: DIGITS, nudge: 'Draw the bars: who is 1 unit? How many units are there in all?' },
       final: { eq: [g.answer] },
+      picture: g.picture,
     };
   }
 

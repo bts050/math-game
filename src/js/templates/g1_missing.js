@@ -7,7 +7,7 @@
 //        3 boxes on both sides of =: 11 + 4 = □ − 4, 8 + 5 = 10 + □
 
 (() => {
-  const { MINUS, randInt, pick, signChoice } = MG.tpl;
+  const { MINUS, randInt, pick, signChoice, signOptions } = MG.tpl;
   const VERSION = 1;
 
   // An equation x op y = z with exactly one box, as { eq, whole, parts, answer }.
@@ -44,8 +44,8 @@
       },
       signChoice(b.boxIsWhole ? '+' : MINUS, b.boxIsWhole
         ? 'The box is the whole. To find a whole, put the parts together.'
-        : 'The box is a part. To find a part, start with the whole and take away the other part.', {
-        prompt: b.boxIsWhole ? 'The box is the whole. Add or take away?' : 'The box is a part. Add or take away?',
+        : 'The box is a part. To find a part, start with the whole and take away (subtract) the other part.', {
+        prompt: b.boxIsWhole ? 'The box is the whole. Do you add or subtract to find it?' : 'The box is a part. Do you add or subtract to find the missing part?',
       }),
       {
         id: `${prefix}related`,
@@ -93,7 +93,7 @@
     const [start, end] = plus ? [p1, whole] : [whole, p2];
     const sign = plus ? '+' : MINUS;
     return {
-      prompt: { kind: 'equation', eq, question: 'Is it + or −?' },
+      prompt: { kind: 'equation', eq, question: 'Do you add (+) or subtract (−)?' },
       data: { form: 'sign', eq, answer: sign },
       steps: [
         {
@@ -107,15 +107,15 @@
         },
         signChoice(sign, plus
           ? `We start at ${start} and end up with more. Adding makes more.`
-          : `We start at ${start} and end up with less. Taking away makes less.`, {
-          prompt: plus ? 'It gets bigger. Which sign?' : 'It gets smaller. Which sign?',
+          : `We start at ${start} and end up with less. Subtracting (taking away) makes less.`, {
+          prompt: plus ? 'It gets bigger. Do you add or subtract?' : 'It gets smaller. Do you add or subtract?',
         }),
       ],
       solve: {
         id: 'solve',
         kind: 'choice',
         prompt: 'Which sign goes in the circle?',
-        options: [{ id: '+', label: '+', big: true }, { id: MINUS, label: MINUS, big: true }],
+        options: signOptions(),
         correct: sign,
         nudge: 'Does the number get bigger or smaller?',
       },
@@ -181,6 +181,7 @@
       version: VERSION,
       speak: `${speakEq(p.prompt.eq)}. ${p.prompt.question}`,
       ...p,
+      picture: { kind: 'counters', eq: p.prompt.eq },
     };
   }
 
