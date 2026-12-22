@@ -10,7 +10,9 @@
 //     data:   the numbers that made it,
 //     steps:  process-mode steps, in order (see step kinds below),
 //     solve:  the one step solve mode asks (a 'number' or 'choice' step),
-//     final:  { eq } the finished equation shown at the end }
+//     final:  { eq } the finished equation shown at the end,
+//     picture: what the question screen draws before learn mode starts
+//              (see pictures.js for the kinds) }
 //
 // An equation (`eq`) is a list of tokens: numbers, operator strings ('+', '−',
 // '=', '○'), '□' (an empty box the kid fills) or '?' (the unknown, shown as a box
@@ -18,7 +20,8 @@
 //
 // Step kinds (every step has id, kind, prompt, nudge, and `work`: what is added
 // to the work area once the step is right):
-//   choice  options: [{ id, label?, bond? }], correct: option id
+//   choice  options: [{ id, label?, sub?, bond? }], correct: option id
+//           (sub: a small word under the label, like 'add' under +)
 //   tiles   eq with '□' slots, tiles: numbers to tap, answer: numbers for the
 //           slots in order, anyOrder: true when the order may be swapped (+)
 //   number  eq with one '□' the keypad fills, answer: number
@@ -36,14 +39,17 @@ MG.tpl = (() => {
   const { randInt, pick, shuffle } = MG.util;
   const MINUS = '−'; // the real minus sign, not a hyphen
 
+  // The + and − buttons, each with its word underneath.
+  const signOptions = () => [
+    { id: '+', label: '+', sub: 'add', big: true },
+    { id: MINUS, label: MINUS, sub: 'subtract', big: true },
+  ];
+
   const signChoice = (correct, nudge, opts = {}) => ({
     id: 'sign',
     kind: 'choice',
-    prompt: opts.prompt || 'Add or take away?',
-    options: [
-      { id: '+', label: '+', big: true },
-      { id: MINUS, label: MINUS, big: true },
-    ],
+    prompt: opts.prompt || 'Do you add or subtract?',
+    options: signOptions(),
     correct,
     nudge,
     work: opts.work || null,
@@ -58,5 +64,5 @@ MG.tpl = (() => {
     return max + 1;
   }
 
-  return { MINUS, randInt, pick, shuffle, signChoice, distractor };
+  return { MINUS, randInt, pick, shuffle, signChoice, signOptions, distractor };
 })();

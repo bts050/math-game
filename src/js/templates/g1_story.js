@@ -19,31 +19,31 @@
   //       startAdd (part missing: had some, got some more, now has c)
   const FRAMES = {
     together: [
-      { thing: 'balloons', text: '{n} has {a} red balloons and {b} blue balloons.', q: 'How many balloons does {n} have in all?' },
-      { thing: 'ducks', text: 'There are {a} ducks in the pond. {b} more ducks swim over.', q: 'How many ducks are in the pond now?' },
-      { thing: 'apples', text: '{n} picked {a} apples. {m} picked {b} apples.', q: 'How many apples did they pick altogether?' },
-      { thing: 'cars', text: '{n} has {a} toy cars. {n} gets {b} more toy cars.', q: 'How many toy cars does {n} have now?' },
+      { e: '🎈', pic: ['red', 'blue', 'in all'], thing: 'balloons', text: '{n} has {a} red balloons and {b} blue balloons.', q: 'How many balloons does {n} have in all?' },
+      { e: '🦆', pic: ['in the pond', 'swim over', 'now'], thing: 'ducks', text: 'There are {a} ducks in the pond. {b} more ducks swim over.', q: 'How many ducks are in the pond now?' },
+      { e: '🍎', pic: ['{n}', '{m}', 'altogether'], thing: 'apples', text: '{n} picked {a} apples. {m} picked {b} apples.', q: 'How many apples did they pick altogether?' },
+      { e: '🚗', pic: ['{n} has', 'gets', 'now'], thing: 'cars', text: '{n} has {a} toy cars. {n} gets {b} more toy cars.', q: 'How many toy cars does {n} have now?' },
     ],
     away: [
-      { thing: 'birds', text: 'There were {a} birds on a tree. {b} birds flew away.', q: 'How many birds are left?' },
-      { thing: 'stickers', text: '{n} had {a} stickers. {n} gave {b} stickers to {m}.', q: 'How many stickers does {n} have now?' },
-      { thing: 'cookies', text: 'There were {a} cookies on a plate. {n} ate {b} of them.', q: 'How many cookies are left?' },
-      { thing: 'balloons', text: '{n} had {a} balloons. {b} balloons popped.', q: 'How many balloons does {n} have left?' },
+      { e: '🐦', pic: ['on the tree', 'flew away', 'left'], thing: 'birds', text: 'There were {a} birds on a tree. {b} birds flew away.', q: 'How many birds are left?' },
+      { e: '⭐', pic: ['{n} had', 'gave to {m}', 'now'], thing: 'stickers', text: '{n} had {a} stickers. {n} gave {b} stickers to {m}.', q: 'How many stickers does {n} have now?' },
+      { e: '🍪', pic: ['on the plate', '{n} ate', 'left'], thing: 'cookies', text: 'There were {a} cookies on a plate. {n} ate {b} of them.', q: 'How many cookies are left?' },
+      { e: '🎈', pic: ['{n} had', 'popped', 'left'], thing: 'balloons', text: '{n} had {a} balloons. {b} balloons popped.', q: 'How many balloons does {n} have left?' },
     ],
     rest: [
-      { thing: 'children', text: 'There are {a} children on the bus. {b} are girls and the rest are boys.', q: 'How many boys are on the bus?' },
-      { thing: 'marbles', text: '{n} has {a} marbles. {b} are green and the rest are yellow.', q: 'How many yellow marbles does {n} have?' },
-      { thing: 'fish', text: 'There are {a} fish in a tank. {b} are orange and the rest are blue.', q: 'How many blue fish are there?' },
+      { e: ['🧒', '👧', '👦'], pic: ['on the bus', 'girls', 'boys'], thing: 'children', text: 'There are {a} children on the bus. {b} are girls and the rest are boys.', q: 'How many boys are on the bus?' },
+      { e: ['⚪', '🟢', '🟡'], pic: ['in all', 'green', 'yellow'], thing: 'marbles', text: '{n} has {a} marbles. {b} are green and the rest are yellow.', q: 'How many yellow marbles does {n} have?' },
+      { e: ['🐟', '🐠', '🐟'], pic: ['in the tank', 'orange', 'blue'], thing: 'fish', text: 'There are {a} fish in a tank. {b} are orange and the rest are blue.', q: 'How many blue fish are there?' },
     ],
     startAway: [
-      { thing: 'crayons', text: '{n} had some crayons. {n} gave {b} crayons to {m}. Now {n} has {c} crayons.', q: 'How many crayons did {n} have at first?' },
-      { thing: 'frogs', text: 'Some frogs sat on a log. {b} frogs jumped into the water. {c} frogs are still on the log.', q: 'How many frogs were on the log at first?' },
-      { thing: 'grapes', text: '{n} had some grapes. {n} ate {b} grapes. {c} grapes are left.', q: 'How many grapes did {n} have at first?' },
+      { e: '🖍️', pic: ['at first', 'gave to {m}', 'now'], thing: 'crayons', text: '{n} had some crayons. {n} gave {b} crayons to {m}. Now {n} has {c} crayons.', q: 'How many crayons did {n} have at first?' },
+      { e: '🐸', pic: ['on the log at first', 'jumped in', 'still on the log'], thing: 'frogs', text: 'Some frogs sat on a log. {b} frogs jumped into the water. {c} frogs are still on the log.', q: 'How many frogs were on the log at first?' },
+      { e: '🍇', pic: ['at first', '{n} ate', 'left'], thing: 'grapes', text: '{n} had some grapes. {n} ate {b} grapes. {c} grapes are left.', q: 'How many grapes did {n} have at first?' },
     ],
     startAdd: [
-      { thing: 'shells', text: '{n} had some shells. {n} found {b} more shells. Now {n} has {c} shells.', q: 'How many shells did {n} have at first?' },
-      { thing: 'children', text: 'Some children were at the park. {b} more children came. Now there are {c} children at the park.', q: 'How many children were at the park at first?' },
-      { thing: 'books', text: '{n} had some books. {m} gave {n} {b} more books. Now {n} has {c} books.', q: 'How many books did {n} have at first?' },
+      { e: '🐚', pic: ['at first', 'found', 'now'], thing: 'shells', text: '{n} had some shells. {n} found {b} more shells. Now {n} has {c} shells.', q: 'How many shells did {n} have at first?' },
+      { e: '🧒', pic: ['at first', 'came', 'now'], thing: 'children', text: 'Some children were at the park. {b} more children came. Now there are {c} children at the park.', q: 'How many children were at the park at first?' },
+      { e: '📚', pic: ['at first', 'from {m}', 'now'], thing: 'books', text: '{n} had some books. {m} gave {n} {b} more books. Now {n} has {c} books.', q: 'How many books did {n} have at first?' },
     ],
   };
 
@@ -107,6 +107,10 @@
     }
 
     const text = fill(frame.text, v);
+    // The question-screen picture: the story's groups in story order, "?" for the unknown.
+    const emo = (i) => (Array.isArray(frame.e) ? frame.e[i] : frame.e);
+    const counts = type === 'startAway' || type === 'startAdd' ? [null, v.b, v.c] : [v.a, v.b, null];
+    const picture = { kind: 'groups', groups: counts.map((c, i) => ({ n: c, emoji: emo(i), cap: fill(frame.pic[i], v) })) };
     const question = fill(frame.q, v);
     const thing = frame.thing;
     const wholeMissing = bond.whole === '?';
@@ -135,9 +139,9 @@
         work: { bond },
       },
       signChoice(op, wholeMissing
-        ? 'Look at the number bond: the whole is missing. Do we put the parts together, or take away?'
-        : 'Look at the number bond: we know the whole and one part. Do we put together, or take away?', {
-        prompt: wholeMissing ? 'The whole is missing. Add or take away?' : 'A part is missing. Add or take away?',
+        ? 'Look at the number bond: the whole is missing. Do we put the parts together, or take a part away?'
+        : 'Look at the number bond: we know the whole and one part. Do we put the parts together, or take a part away?', {
+        prompt: wholeMissing ? 'The whole is missing. Do you add or subtract to find the whole?' : 'A part is missing. Do you add or subtract to find the missing part?',
       }),
       {
         id: 'equation',
@@ -173,6 +177,7 @@
       steps,
       solve: { id: 'solve', kind: 'number', prompt: 'What is the answer?', eq: ['□'], answer, nudge: 'Draw a number bond in your head: is the whole or a part missing?' },
       final: { eq: [eqAnswer[0], op, eqAnswer[1], '=', answer] },
+      picture,
     };
   }
 

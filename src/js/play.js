@@ -5,7 +5,10 @@
 // equations built so far) in the middle, the current step with its buttons or
 // keypad at the bottom.
 //
-// Learn mode: one checked step at a time. A wrong try shows a nudge, never the
+// Learn mode starts each problem on a question screen: the question large, with
+// a picture of it (pictures.js), and a Start button. Then one checked step at a
+// time, each labelled "Step 2 of 4". Every check opens a popup (right or not
+// quite) that the kid taps to clear. A wrong try shows a nudge, never the
 // answer; a second wrong try on the same step shows the step (the right choice
 // glows, or the answer appears faintly in the box) and the kid copies it in.
 // Quick solve: one answer, two tries; wrong twice replays the worked steps for
@@ -16,6 +19,7 @@
   const words = (text) => MG.glossary.markup(text); // escaped, with tappable math words
   const MODE_NAMES = { process: 'Learn the steps', solve: 'Quick solve' };
   const PRAISE = ['Yes!', 'Great!', 'Nice work!', 'That’s it!', 'Super!'];
+  const RIGHT_ICONS = ['🎉', '⭐', '👍', '🙌', '✨'];
 
   // ---------------- drawing helpers ----------------
 
@@ -139,7 +143,9 @@
     const problem = P.tpl.generate(P.tier);
     Object.assign(P, {
       problem,
-      phase: 'step', // step | done | replay
+      phase: P.mode === 'process' ? 'intro' : 'step', // intro | step | done | replay
+      pop: null, // the right / not quite popup: { kind, title, text, then }
+      picked: null, // the choice the kid tapped, while its popup shows
       stepIndex: 0,
       log: (P.mode === 'process' ? problem.steps : [problem.solve]).map((s) => ({ id: s.id, wrong: 0, nudges: 0, shown: false })),
       work: [],
@@ -147,7 +153,6 @@
       fills: [],
       typed: '',
       tries: 0,
-      feedback: null,
       startedAt: Date.now(),
       replayIndex: 0,
       bars: null, // the bars a kid is building: [{ units, extras }] per row
@@ -174,6 +179,7 @@
     const problemHtml = pr.prompt.kind === 'story'
       ? `<p class="story">${esc(pr.prompt.text)}</p><p class="question">${esc(pr.prompt.question)}</p>`
       : `<div class="eq-big">${eqHtml(pr.prompt.eq)}</div><p class="question">${esc(pr.prompt.question)}</p>`;
+    const intro = P.phase === 'intro';
 
     render(`
       <div class="screen play">
@@ -185,14 +191,16 @@
           </div>
           <div class="sitting-stars" aria-label="${P.sittingStars} stars this time">★ ${P.sittingStars}</div>
         </div>
-        <section class="problem-card">
+        <section class="problem-card ${intro ? 'intro' : ''}">
           ${problemHtml}
           <button class="icon-btn speak" id="speak" aria-label="Read aloud">🔊</button>
         </section>
+        ${intro ? introHtml() : `
         <section class="work" ${P.work.length ? '' : 'hidden'}>
           ${P.work.map((w) => `<div class="work-item ${w.bars ? 'wide' : ''}">${w.bond ? bondSvg(w.bond, { small: true }) : w.bars ? MG.bars.svg(w.bars, { small: true }) : eqHtml(w.eq)}</div>`).join('')}
         </section>
-        <section class="step" id="step">${P.phase === 'done' ? doneHtml() : P.phase === 'replay' ? replayHtml() : stepHtml()}</section>
+        <section class="step" id="step">${P.phase === 'done' ? doneHtml() : P.phase === 'replay' ? replayHtml() : stepHtml()}</section>`}
+        ${popHtml()}
       </div>`, { keepScroll: true });
 
     $('#back').onclick = () => MG.app.go('skill', { kidId: P.kid.id, band: P.band, skillId: P.skillId });
@@ -205,12 +213,63 @@
       };
     });
     wireStep();
+    wirePop();
     introNewWords();
+  }
+
+  // The question screen: the picture of the problem and a Start button.
+  function introHtml() {
+    const pic = MG.pictures.html(P.problem.picture);
+    return `
+      <section class="intro-pic">${pic}</section>
+      <div class="actions center intro-go">
+        <button class="btn big-go" id="start">Start the steps ▶</button>
+      </div>`;
+  }
+
+  function popHtml() {
+    const p = P.pop;
+    if (!p) return '';
+    return `
+      <div class="pop-wrap" id="pop" role="alertdialog" aria-live="assertive" aria-label="${esc(p.title)}">
+        <button class="pop ${p.kind}" id="pop-btn">
+          <span class="pop-icon" aria-hidden="true">${p.icon}</span>
+          <span class="pop-title">${esc(p.title)}</span>
+          ${p.text ? `<span class="pop-text">${esc(p.text)}</span>` : ''}
+          <span class="pop-tap">${esc(p.tap)}</span>
+        </button>
+      </div>`;
+  }
+
+  function wirePop() {
+    const wrap = $('#pop');
+    if (!wrap) return;
+    wrap.onclick = closePop;
+    $('#pop-btn').focus();
+  }
+
+  function closePop() {
+    const p = P && P.pop;
+    if (!p) return;
+    P.pop = null;
+    P.picked = null;
+    if (p.then) return p.then();
+    draw();
+    if (p.kind === 'bad') shake();
+  }
+
+  // Open a popup over the step; `then` runs when the kid taps it away.
+  function showPop(kind, title, text, then) {
+    P.pop = kind === 'good'
+      ? { kind, title, text, then, icon: MG.util.pick(RIGHT_ICONS), tap: 'Tap to go on' }
+      : { kind, title, text, then, icon: '🤔', tap: 'Tap to try again' };
+    if (kind === 'good') MG.sound.right(); else MG.sound.wrong();
+    draw();
   }
 
   // The first time a kid meets a math word in a learn step, explain it once.
   async function introNewWords() {
-    if (P.mode !== 'process' || P.phase !== 'step' || MG.glossary.isOpen()) return;
+    if (P.mode !== 'process' || P.phase !== 'step' || P.pop || MG.glossary.isOpen()) return;
     const fresh = MG.glossary.termsIn(currentStep().prompt)
       .filter((id) => MG.glossary.terms[id].intro && !P.seenTerms.has(id));
     if (!fresh.length) return;
@@ -228,19 +287,14 @@
     if (P.seenTerms.size !== before) MG.storage.setMeta(`seen_terms:${P.kid.id}`, [...P.seenTerms]);
   }
 
-  function feedbackHtml() {
-    if (!P.feedback) return '';
-    return `<div class="feedback ${P.feedback.kind}" role="status">${words(P.feedback.text)}</div>`;
-  }
-
   function stepHtml() {
     const st = currentStep();
-    const nudge = P.level >= 1 && st.nudge && !(P.feedback && P.feedback.kind === 'bad') ? `<div class="feedback hint">💡 ${words(st.nudge)}</div>` : '';
+    const nudge = P.level >= 1 && st.nudge ? `<div class="feedback hint">💡 ${words(st.nudge)}</div>` : '';
     let body = '';
     if (st.kind === 'choice') {
       body = `<div class="choices ${st.options.some((o) => o.bond) ? 'bonds' : ''}">${st.options.map((o) => `
-        <button class="choice ${o.big ? 'big' : ''} ${P.level >= 2 && o.id === st.correct ? 'glow' : ''}" data-opt="${esc(o.id)}">
-          ${o.bond ? bondSvg(o.bond) : labelHtml(o.label)}
+        <button class="choice ${o.big ? 'big' : ''} ${o.sub ? 'has-sub' : ''} ${P.level >= 2 && o.id === st.correct ? 'glow' : ''} ${P.picked === o.id ? 'picked' : ''}" data-opt="${esc(o.id)}">
+          ${o.bond ? bondSvg(o.bond) : labelHtml(o.label)}${o.sub ? `<span class="choice-sub">${esc(o.sub)}</span>` : ''}
         </button>`).join('')}</div>`;
     } else if (st.kind === 'tiles') {
       const next = P.fills.length;
@@ -259,12 +313,19 @@
     }
     const canHelp = P.mode === 'process' && P.level < 2;
     return `
+      ${P.mode === 'process' ? stepLabel(P.stepIndex, P.problem.steps.length) : '<div class="step-label"><span class="step-pill">Your answer</span></div>'}
       <div class="step-head">
-        <h2>${P.mode === 'process' ? `<span class="step-num">${P.stepIndex + 1}/${P.problem.steps.length}</span> ` : ''}${words(st.prompt)}</h2>
+        <h2>${words(st.prompt)}</h2>
         ${canHelp ? '<button class="btn ghost" id="help">💡 Help</button>' : ''}
       </div>
-      ${feedbackHtml()}${nudge}
+      ${nudge}
       ${body}`;
+  }
+
+  // "Step 2 of 4" with a dot for each step: done, this one, still to come.
+  function stepLabel(i, n) {
+    const dots = Array.from({ length: n }, (_, k) => `<span class="sdot ${k < i ? 'done' : k === i ? 'now' : ''}"></span>`).join('');
+    return `<div class="step-label"><span class="step-pill">Step ${i + 1} of ${n}</span><span class="step-dots" aria-hidden="true">${dots}</span></div>`;
   }
 
   const countIn = (list, n) => list.filter((x) => x === n).length;
@@ -311,7 +372,7 @@
     const msg = r.stars === 3 ? 'Perfect!' : r.stars === 2 ? 'Great job!' : r.stars === 1 ? 'You did it!' : 'Let’s try another one.';
     return `
       <div class="done">
-        <div class="big-stars">${starsHtml(r.stars)}</div>
+        <div class="big-stars ${r.stars === 3 ? 'celebrate' : ''}">${starsHtml(r.stars)}</div>
         <h2>${msg}</h2>
         ${eqHtml(P.problem.final.eq)}
         ${r.tierMsg ? `<div class="feedback good">${esc(r.tierMsg)}</div>` : ''}
@@ -340,7 +401,8 @@
     }
     const last = i === steps.length - 1;
     return `
-      <div class="step-head"><h2><span class="step-num">${i + 1}/${steps.length}</span> ${words(st.prompt)}</h2></div>
+      ${stepLabel(i, steps.length)}
+      <div class="step-head"><h2>${words(st.prompt)}</h2></div>
       ${i === 0 ? '<div class="feedback hint">Let’s look at how to solve it, step by step.</div>' : ''}
       ${shown}
       <div class="actions center">
@@ -356,7 +418,6 @@
       const log = P.log[P.mode === 'process' ? P.stepIndex : 0];
       if (P.level === 0) { P.level = 1; log.nudges += 1; }
       else { P.level = 2; log.shown = true; }
-      P.feedback = null;
       draw();
     };
     $$('[data-opt]').forEach((b) => { b.onclick = () => answerChoice(b.dataset.opt); });
@@ -365,7 +426,6 @@
       b.onclick = () => {
         if (currentStep()?.kind !== 'tiles' || P.phase !== 'step') return;
         P.fills = P.fills.slice(0, Number(b.dataset.slot));
-        P.feedback = null;
         draw();
       };
     });
@@ -376,7 +436,6 @@
         const field = b.dataset.part;
         const max = field === 'units' ? currentStep().maxUnits : 4;
         row[field] = Math.max(0, Math.min(max, row[field] + Number(b.dataset.d)));
-        P.feedback = null;
         draw();
       };
     });
@@ -386,6 +445,11 @@
       const ok = st.rows.every((r, i) => P.bars[i].units === r.units && P.bars[i].extras === r.extras);
       check(ok ? 'bars-ok' : 'bars-wrong');
     };
+    const start = $('#start');
+    if (start) {
+      start.focus();
+      start.onclick = () => { P.phase = 'step'; draw(); };
+    }
     const next = $('#next');
     if (next) { next.onclick = newProblem; next.focus(); }
     const rn = $('#replay-next');
@@ -401,6 +465,12 @@
   }
 
   function onKey(e) {
+    if (P && P.pop) {
+      // Enter, Space or Escape clears the popup on a laptop; other keys wait.
+      if (['Enter', ' ', 'Escape'].includes(e.key)) closePop();
+      e.preventDefault();
+      return;
+    }
     if (!P || P.phase !== 'step' || MG.glossary.isOpen() || e.target.closest('input, textarea')) return;
     const st = currentStep();
     if (st.kind !== 'number') return;
@@ -412,24 +482,23 @@
   }
 
   function pressKey(k) {
-    if (P.phase !== 'step') return;
+    if (P.phase !== 'step' || P.pop) return;
     if (k === 'del') P.typed = P.typed.slice(0, -1);
     else if (k === 'ok') { if (P.typed) return check(Number(P.typed)); return; }
     else if (P.typed.length < (currentStep().maxDigits || 3)) P.typed = (P.typed === '0' ? '' : P.typed) + k;
-    P.feedback = null;
     draw();
   }
 
   function answerChoice(id) {
-    if (P.phase !== 'step') return;
+    if (P.phase !== 'step' || P.pop) return;
+    P.picked = id;
     check(id);
   }
 
   function tapTile(i) {
     const st = currentStep();
-    if (P.phase !== 'step' || st.kind !== 'tiles') return;
+    if (P.phase !== 'step' || P.pop || st.kind !== 'tiles') return;
     P.fills = [...P.fills, st.tiles[i]];
-    P.feedback = null;
     if (P.fills.length < st.answer.length) return draw();
     const f = P.fills;
     const ok = (f[0] === st.answer[0] && f[1] === st.answer[1]) || (st.anyOrder && f[0] === st.answer[1] && f[1] === st.answer[0]);
@@ -449,21 +518,25 @@
     if (P.mode === 'solve') return checkSolve(st, right);
     const log = P.log[P.stepIndex];
     if (right) {
-      if (st.work) P.work.push(st.work);
-      if (P.stepIndex === P.problem.steps.length - 1) return finish(true);
-      P.stepIndex += 1;
-      P.bars = null;
-      Object.assign(P, { level: 0, fills: [], typed: '', feedback: { kind: 'good', text: MG.util.pick(PRAISE) } });
-      return draw();
+      if (P.stepIndex === P.problem.steps.length - 1) {
+        if (st.work) P.work.push(st.work);
+        return finish(true); // the stars screen says it, with its own sound
+      }
+      // The answer stays on screen under the popup; the next step comes after the tap.
+      return showPop('good', MG.util.pick(PRAISE), '', () => {
+        if (st.work) P.work.push(st.work);
+        P.stepIndex += 1;
+        P.bars = null;
+        Object.assign(P, { level: 0, fills: [], typed: '' });
+        draw();
+      });
     }
     log.wrong += 1;
     if (P.level < 1) P.level = 1;
     else if (log.wrong >= 2) { P.level = 2; log.shown = true; }
     P.fills = [];
     P.typed = '';
-    P.feedback = { kind: 'bad', text: `Not quite. ${st.nudge}` };
-    draw();
-    shake();
+    showPop('bad', 'Not quite.', P.level >= 2 ? `${st.nudge} Now copy the answer that is showing.` : st.nudge);
   }
 
   function checkSolve(st, right) {
@@ -471,16 +544,16 @@
     if (right) return finish(true);
     P.log[0].wrong += 1;
     P.typed = '';
+    P.picked = null;
     if (P.tries >= 2) {
-      P.phase = 'replay';
-      P.replayIndex = 0;
-      P.work = [];
-      P.feedback = null;
-      return draw();
+      return showPop('bad', 'Not quite.', 'Let’s look at how to solve it, step by step.', () => {
+        P.phase = 'replay';
+        P.replayIndex = 0;
+        P.work = [];
+        draw();
+      });
     }
-    P.feedback = { kind: 'bad', text: `Not quite. Try once more. ${st.nudge}` };
-    draw();
-    shake();
+    showPop('bad', 'Not quite. Try once more.', st.nudge);
   }
 
   function shake() {
@@ -525,7 +598,6 @@
       tier: moved.tier, right: moved.right, miss: moved.miss, autoHint: moved.autoHint,
       sittingStars: P.sittingStars + stars,
       phase: 'done',
-      feedback: null,
       result: {
         stars,
         unlockMsg,
@@ -533,6 +605,8 @@
       },
     });
     draw();
+    if (stars === 3) MG.sound.perfect();
+    else if (correct) MG.sound.right();
   }
 
   MG.screens.skill = skill;

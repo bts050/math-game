@@ -1,0 +1,77 @@
+// Question-screen pictures: every problem has one, it matches the question,
+// and it never shows the answer.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadMG } = require('./helpers');
+
+const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/pictures.js', 'js/templates/shared.js',
+  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g5_units.js']);
+const N = 1000;
+
+function each(skill, fn) {
+  const tpl = MG.templates[skill];
+  for (let tier = 1; tier <= tpl.tiers; tier++) {
+    for (let i = 0; i < N; i++) fn(tpl.generate(tier), tier);
+  }
+}
+
+function cleanHtml(p) {
+  const html = MG.pictures.html(p.picture);
+  assert.ok(html.length > 50, 'picture drawn');
+  assert.ok(!/undefined|NaN|null|\{\w\}/.test(html), `picture text is filled in: ${html.slice(0, 200)}`);
+  return html;
+}
+
+test('Story to equation: groups in story order, one "?" and never the answer', () => {
+  each('g1.story_to_equation', (p) => {
+    const pic = p.picture;
+    assert.strictEqual(pic.kind, 'groups');
+    assert.strictEqual(pic.groups.length, 3);
+    assert.strictEqual(pic.groups.filter((g) => g.n === null).length, 1, 'one unknown');
+    const known = pic.groups.filter((g) => g.n !== null).map((g) => g.n);
+    for (const n of known) assert.ok(p.prompt.text.includes(String(n)), `${n} is in the story`);
+    assert.ok(pic.groups.every((g) => g.emoji && g.cap), 'every group has a picture and a caption');
+    cleanHtml(p);
+  });
+});
+
+test('Missing numbers: counters for the equation on screen', () => {
+  each('g1.missing_numbers', (p) => {
+    assert.strictEqual(p.picture.kind, 'counters');
+    assert.deepStrictEqual([...p.picture.eq], [...p.prompt.eq]);
+    const html = cleanHtml(p);
+    if (p.prompt.eq.includes('□')) assert.ok(html.includes('?'), 'the box shows as ?');
+  });
+});
+
+test('Units method: a card per bar row, the asked one marked', () => {
+  each('g5.units_method', (p) => {
+    assert.strictEqual(p.picture.kind, 'cards');
+    const rows = p.steps[0].rows;
+    assert.strictEqual(p.picture.cards.length, rows.length);
+    assert.strictEqual(p.picture.cards.filter((c) => c.ask).length, 1, 'one card is asked');
+    const html = cleanHtml(p);
+    assert.ok(!html.includes(`>${p.data.answer}<`), 'the answer is not shown');
+  });
+});
+
+test('ten frames hold the right number of dots', () => {
+  for (const n of [1, 5, 10, 13, 20]) {
+    const html = MG.pictures.html({ kind: 'counters', eq: [n] });
+    assert.strictEqual((html.match(/class="dot"/g) || []).length, n);
+  }
+});
+
+test('+ and − buttons say add and subtract', () => {
+  const opts = MG.tpl.signOptions();
+  assert.strictEqual(opts.map((o) => o.sub).join(','), 'add,subtract');
+  each('g1.missing_numbers', (p) => {
+    for (const st of [...p.steps, p.solve]) {
+      if (st.kind === 'choice' && st.options.some((o) => o.id === '+')) {
+        assert.ok(st.options.every((o) => o.sub), 'sign buttons have their words');
+        assert.ok(!/take away\?/i.test(st.prompt), 'asks add or subtract');
+      }
+    }
+  });
+});
