@@ -33,7 +33,7 @@ MG.skills = (() => {
     { id: 'g5.units_method', band: 'g5', order: 3, name: 'Units method', curriculum: DM, chapters: '5A ch. 2', icon: '📦', status: 'ready' },
     { id: 'g5.mixed_numbers', band: 'g5', order: 4, name: 'Add and subtract mixed numbers', curriculum: DM, chapters: '5A ch. 4', icon: '🍕' },
     { id: 'g5.multiply_fractions', band: 'g5', order: 5, name: 'Multiply fractions', curriculum: DM, chapters: '5A ch. 5', icon: '🟦' },
-    { id: 'g5.fraction_word_problems', band: 'g5', order: 6, priority: true, name: 'Fraction word problems', curriculum: DM, chapters: '5A ch. 6', icon: '📝' },
+    { id: 'g5.fraction_word_problems', band: 'g5', order: 6, priority: true, name: 'Fraction word problems', curriculum: DM, chapters: '5A ch. 6', icon: '📝', status: 'ready' },
     { id: 'g5.decimals', band: 'g5', order: 7, name: 'Decimals', curriculum: DM, chapters: '5B ch. 9, ch. 10', icon: '🔢' },
     { id: 'g5.ratio', band: 'g5', order: 8, name: 'Ratio', curriculum: DM, chapters: '5B ch. 13', icon: '⚖️' },
     { id: 'g5.rate', band: 'g5', order: 9, name: 'Rate', curriculum: DM, chapters: '5B ch. 14', icon: '⏱️' },

@@ -61,5 +61,10 @@ MG.util = (() => {
     return a;
   }
 
-  return { uuid, nowIso, escapeHtml, daysBetween, formatDate, randInt, pick, shuffle };
+  // Draws "5/9" in already-escaped html as a stacked fraction.
+  function fractions(html) {
+    return String(html).replace(/\b(\d+)\/(\d+)\b/g, (m, n, d) => `<span class="frac" role="img" aria-label="${n} over ${d}"><span class="frac-n">${n}</span><span class="frac-d">${d}</span></span>`);
+  }
+
+  return { uuid, nowIso, escapeHtml, daysBetween, formatDate, randInt, pick, shuffle, fractions };
 })();

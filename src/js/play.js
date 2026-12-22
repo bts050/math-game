@@ -16,7 +16,8 @@
 
 (() => {
   const { $, $$, esc, render, toast, avatarHtml } = MG.ui;
-  const words = (text) => MG.glossary.markup(text); // escaped, with tappable math words
+  const frac = (html) => MG.util.fractions(html); // "5/9" drawn stacked
+  const words = (text) => frac(MG.glossary.markup(text)); // escaped, with tappable math words
   const MODE_NAMES = { process: 'Learn the steps', solve: 'Quick solve' };
   const PRAISE = ['Yes!', 'Great!', 'Nice work!', 'That’s it!', 'Super!'];
   const RIGHT_ICONS = ['🎉', '⭐', '👍', '🙌', '✨'];
@@ -24,6 +25,8 @@
   // ---------------- drawing helpers ----------------
 
   // A choice label: '□' (the box) is drawn as a box, not a tiny glyph.
+  // A choice button's face: a number bond, a bar model or a label.
+  const optionHtml = (o) => (o.bond ? bondSvg(o.bond) : o.bars ? MG.bars.svg(o.bars, { small: true }) : labelHtml(o.label));
   const labelHtml = (label) => (label === '□' ? '<span class="eq-box mini" aria-label="the box"></span>' : esc(label));
 
   // A number bond: whole on top, two parts below. '□' draws an empty box.
@@ -58,6 +61,7 @@
       }
       if (t === '?') return '<span class="eq-box q">?</span>';
       if (typeof t === 'number') return `<span class="eq-n">${t}</span>`;
+      if (/^\d+\/\d+$/.test(t)) return `<span class="eq-n">${frac(t)}</span>`;
       if (/[a-z]/i.test(t)) return `<span class="eq-word">${esc(t)}</span>`;
       return `<span class="eq-op">${esc(t)}</span>`;
     }).join('')}</div>`;
@@ -183,7 +187,7 @@
     const tierDots = Array.from({ length: P.maxTier }, (_, i) => `<span class="dot ${i < P.tier ? 'on' : ''}"></span>`).join('');
 
     const problemHtml = pr.prompt.kind === 'story'
-      ? `<p class="story">${esc(pr.prompt.text)}</p><p class="question">${esc(pr.prompt.question)}</p>`
+      ? `<p class="story">${frac(esc(pr.prompt.text))}</p><p class="question">${frac(esc(pr.prompt.question))}</p>`
       : `<div class="eq-big">${eqHtml(pr.prompt.eq)}</div><p class="question">${esc(pr.prompt.question)}</p>`;
     const intro = P.phase === 'intro';
 
@@ -242,7 +246,7 @@
         <button class="pop ${p.kind}" id="pop-btn">
           <span class="pop-icon" aria-hidden="true">${p.icon}</span>
           <span class="pop-title">${esc(p.title)}</span>
-          ${p.text ? `<span class="pop-text">${esc(p.text)}</span>` : ''}
+          ${p.text ? `<span class="pop-text">${frac(esc(p.text))}</span>` : ''}
           <span class="pop-tap">${esc(p.tap)}</span>
         </button>
       </div>`;
@@ -303,9 +307,9 @@
     const nudge = P.level >= 1 && st.nudge ? `<div class="feedback hint">💡 ${words(st.nudge)}</div>` : '';
     let body = '';
     if (st.kind === 'choice') {
-      body = `<div class="choices ${st.options.some((o) => o.bond) ? 'bonds' : ''}">${st.options.map((o) => `
+      body = `<div class="choices ${st.options.some((o) => o.bond) ? 'bonds' : ''} ${st.options.some((o) => o.bars) ? 'bar-opts' : ''}">${st.options.map((o) => `
         <button class="choice ${o.big ? 'big' : ''} ${o.sub ? 'has-sub' : ''} ${P.level >= 2 && o.id === st.correct ? 'glow' : ''} ${P.picked === o.id ? 'picked' : ''}" data-opt="${esc(o.id)}">
-          ${o.bond ? bondSvg(o.bond) : labelHtml(o.label)}${o.sub ? `<span class="choice-sub">${esc(o.sub)}</span>` : ''}
+          ${optionHtml(o)}${o.sub ? `<span class="choice-sub">${esc(o.sub)}</span>` : ''}
         </button>`).join('')}</div>`;
     } else if (st.kind === 'tiles') {
       const next = P.fills.length;
@@ -402,7 +406,7 @@
     let shown = '';
     if (st.kind === 'choice') {
       const o = st.options.find((x) => x.id === st.correct);
-      shown = `<div class="choices ${o.bond ? 'bonds' : ''}"><div class="choice glow static">${o.bond ? bondSvg(o.bond) : labelHtml(o.label)}</div></div>`;
+      shown = `<div class="choices ${o.bond ? 'bonds' : ''} ${o.bars ? 'bar-opts' : ''}"><div class="choice glow static">${optionHtml(o)}</div></div>`;
     } else if (st.kind === 'bars') {
       shown = MG.bars.svg(st.model);
     } else if (st.kind === 'tiles') {

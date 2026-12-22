@@ -12,7 +12,7 @@
 //             one card per person or item, with what the story says about it.
 
 MG.pictures = (() => {
-  const esc = (s) => MG.util.escapeHtml(s);
+  const esc = (s) => MG.util.fractions(MG.util.escapeHtml(s)); // "5/9" drawn stacked
 
   function things(n, emoji) {
     if (n > 20) return `<div class="pic-many"><span class="pic-n">${n}</span> × <span class="pic-e">${emoji}</span></div>`;
