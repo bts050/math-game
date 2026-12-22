@@ -113,6 +113,17 @@ MG.glossary = (() => {
       <div class="term-facts"><span>3 + 2 = 5</span><span>2 + 3 = 5</span><span>5 − 3 = 2</span><span>5 − 2 = 3</span></div>`,
   });
 
+  add({
+    id: 'equation',
+    word: 'equation',
+    match: 'equations?',
+    intro: true,
+    def: 'An equation tells the story with numbers. The two sides of = are worth the same: 3 + 2 = 5.',
+    say: 'An equation tells the story with numbers. The two sides of equals are worth the same. 3 plus 2 equals 5.',
+    picture: () => `${bondPicture()}
+      <div class="term-facts"><span>3 + 2 = 5</span></div>`,
+  });
+
   // Grade 5: bar models and units (pictures drawn by bars.js).
   add({
     id: 'bar_model',

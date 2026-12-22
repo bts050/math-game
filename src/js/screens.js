@@ -129,6 +129,7 @@ MG.screens = (() => {
             <h1>Hi, ${esc(k.display_name)}!</h1>
           </div>
           ${k.settings?.read_aloud ? '<button class="icon-btn" id="speak" aria-label="Read aloud">🔊</button>' : ''}
+          ${MG.ui.playersBtn()}
         </div>
         <h2 class="who-title">Which grade do you want to play?</h2>
         <div class="grade-grid">${cards}</div>
@@ -188,6 +189,7 @@ MG.screens = (() => {
           </div>
           ${readAloud ? '<button class="icon-btn" id="speak" aria-label="Read aloud">🔊</button>' : ''}
           <button class="btn secondary" id="change-grade">Change grade</button>
+          ${MG.ui.playersBtn()}
         </div>
         <div class="note">${greeting}</div>
         <div class="skill-grid">${tiles}</div>

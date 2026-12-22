@@ -87,6 +87,7 @@
               <div class="muted">${starsHtml(1, 1)} ${sum.stars} stars · level ${sum.startTier} of 3</div>
             </div>
           </div>
+          ${MG.ui.playersBtn()}
         </div>
         <div class="mode-grid">
           <button class="mode-card" data-mode="process">
@@ -129,6 +130,10 @@
       tier: Math.min(tier || 1, tpl.tiers), maxTier: tpl.tiers, right: 0, miss: 0, autoHint: false,
       sittingStars: 0,
       seenTerms: new Set((await MG.storage.getMeta(`seen_terms:${kidId}`)) || []),
+      // the kid's recent problems on this skill, so new ones don't repeat them
+      recent: MG.variety.memory((await MG.storage.attemptsFor(kidId, skillId))
+        .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+        .map((a) => a.problem)),
     };
     document.addEventListener('keydown', onKey);
     MG.app.onLeave(() => {
@@ -140,7 +145,8 @@
   }
 
   function newProblem() {
-    const problem = P.tpl.generate(P.tier);
+    const problem = MG.variety.fresh(P.tpl.generate, P.tier, P.recent);
+    P.recent.add(problem);
     Object.assign(P, {
       problem,
       phase: P.mode === 'process' ? 'intro' : 'step', // intro | step | done | replay
@@ -190,6 +196,7 @@
             <div class="muted small">${MODE_NAMES[P.mode]} · level <span class="dots inline" aria-label="level ${P.tier} of ${P.maxTier}">${tierDots}</span></div>
           </div>
           <div class="sitting-stars" aria-label="${P.sittingStars} stars this time">★ ${P.sittingStars}</div>
+          ${MG.ui.playersBtn()}
         </div>
         <section class="problem-card ${intro ? 'intro' : ''}">
           ${problemHtml}
@@ -262,8 +269,12 @@
   function showPop(kind, title, text, then) {
     P.pop = kind === 'good'
       ? { kind, title, text, then, icon: MG.util.pick(RIGHT_ICONS), tap: 'Tap to go on' }
-      : { kind, title, text, then, icon: '🤔', tap: 'Tap to try again' };
-    if (kind === 'good') MG.sound.right(); else MG.sound.wrong();
+      : kind === 'unlock'
+        ? { kind, title, text, then, icon: '<span class="medal"><span>⚡</span></span>', tap: 'Tap to go on' }
+        : { kind, title, text, then, icon: '🤔', tap: 'Tap to try again' };
+    if (kind === 'good') MG.sound.right();
+    else if (kind === 'unlock') MG.sound.unlock();
+    else MG.sound.wrong();
     draw();
   }
 
@@ -299,11 +310,11 @@
     } else if (st.kind === 'tiles') {
       const next = P.fills.length;
       body = `
-        ${eqHtml(st.eq, { fills: P.fills, active: next })}
+        <div class="fill-eq">${eqHtml(st.eq, { fills: P.fills, active: next })}</div>
         <div class="tiles">${st.tiles.map((n, i) => `
           <button class="tile ${P.level >= 2 && n === st.answer[next] ? 'glow' : ''}" data-tile="${i}" ${P.fills.includes(n) && countIn(P.fills, n) >= countIn(st.tiles, n) ? 'disabled' : ''}>${n}</button>`).join('')}
         </div>
-        <p class="muted small center">Tap a number to put it in the next box. Tap a box to empty it.</p>`;
+        <p class="muted small center">The glowing box with the arrow is the one you are filling. Tap a box to empty it.</p>`;
     } else if (st.kind === 'bars') {
       body = barsBuildHtml(st);
     } else if (st.kind === 'number') {
@@ -604,6 +615,10 @@
         tierMsg: moved.tier > before ? `Level up! Now level ${moved.tier}.` : moved.tier < before ? `Let’s practise at level ${moved.tier} for a bit.` : '',
       },
     });
+    if (unlockMsg) {
+      // A badge pops up over the stars, with its own fanfare.
+      return showPop('unlock', 'Quick solve unlocked!', 'Three perfect games! Now you can play Quick solve on this skill.');
+    }
     draw();
     if (stars === 3) MG.sound.perfect();
     else if (correct) MG.sound.right();

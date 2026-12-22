@@ -20,6 +20,7 @@ const SCRIPTS = [
   'js/storage.js',
   'js/backup.js',
   'js/progress.js',
+  'js/variety.js',
   'js/bars.js',
   'js/pictures.js',
   'js/templates/shared.js',
