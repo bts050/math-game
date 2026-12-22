@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/variety.js', 'js/templates/shared.js',
-  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g5_units.js']);
+  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g5_units.js', 'js/templates/g5_fractions.js']);
 const V = MG.variety;
 const RUNS = 60;
 
@@ -53,7 +53,7 @@ test('a template with too few problems still gives one', () => {
 });
 
 test('word problems name their story, and story names are unique', () => {
-  for (const id of ['g1.story_to_equation', 'g5.units_method']) {
+  for (const id of ['g1.story_to_equation', 'g5.units_method', 'g5.fraction_word_problems']) {
     const tpl = MG.templates[id];
     for (let tier = 1; tier <= 3; tier++) {
       for (let i = 0; i < 500; i++) {

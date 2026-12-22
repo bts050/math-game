@@ -617,6 +617,13 @@ h2 { font-size: 1.3rem; margin: 0 0 12px; }
 .choice.big { min-width: 130px; font-size: 3rem; }
 .choice:active { transform: scale(0.97); }
 .choices.bonds .choice { padding: 8px; }
+.choices.bar-opts { flex-direction: column; align-items: stretch; }
+.choices.bar-opts .choice { width: 100%; padding: 10px 14px; }
+.choices.bar-opts .bars { width: 100%; height: auto; }
+/* fractions drawn stacked: 5 over 9 */
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.12em; font-size: 0.8em; line-height: 1.05; font-weight: 800; }
+.frac-n { border-bottom: 2px solid currentColor; padding: 0 0.15em; }
+.frac-d { padding: 0 0.15em; }
 .choice.static { cursor: default; }
 .glow { border-color: var(--orange) !important; box-shadow: 0 0 0 5px rgba(255, 138, 61, 0.35); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(255, 138, 61, 0.15); } }
@@ -900,6 +907,7 @@ h2 { font-size: 1.3rem; margin: 0 0 12px; }
 .bars .seg.extra { fill: #ffe2cc; stroke: #d96a1f; }
 .bars .seg.blank { fill: #fff; }
 .bars .seg.shade { fill: #9db7ff; }
+.bars .seg.shade2 { fill: #ffc58f; }
 .bars .sub { stroke: var(--ink-soft); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .bars .empty { stroke: var(--ink-soft); stroke-width: 3; stroke-dasharray: 6 4; }
 .bars .bar-name { font-size: 20px; font-weight: 800; fill: var(--ink); }

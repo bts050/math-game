@@ -145,6 +145,16 @@ MG.glossary = (() => {
     picture: () => MG.bars.svg({ rows: [{ name: '', segments: [{ w: 1, label: '1 unit', shade: true }, { w: 1 }, { w: 1 }] }] },
       { label: 'A bar of 3 equal units, one of them marked' }),
   });
+  add({
+    id: 'rest',
+    word: 'the rest',
+    match: 'the rest',
+    intro: true,
+    def: 'The rest is what is left after a part is taken. A fraction of the rest is a fraction of what is left, not of the whole bar.',
+    say: 'The rest is what is left after a part is taken. A fraction of the rest is a fraction of what is left, not of the whole bar.',
+    picture: () => MG.bars.svg({ rows: [{ name: '', segments: [{ w: 1, label: 'taken', shade: true }, { w: 3, label: 'the rest', kind: 'blank' }] }] },
+      { label: 'A bar: one unit taken, the other three units are the rest' }),
+  });
 
   // ---------- the card (browser only) ----------
 

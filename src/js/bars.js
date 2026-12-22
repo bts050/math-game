@@ -13,7 +13,8 @@
 //                                     units wide, labelled, e.g. "24")
 //     segments: [seg, ...]         or the segments themselves, for other skills }
 // A segment:
-//   { w: width in units, kind: 'unit' | 'extra' | 'blank', label, shade: true,
+//   { w: width in units, kind: 'unit' | 'extra' | 'blank', label,
+//     shade: true or 1 (shaded), 2 (shaded in a second colour, for a second part),
 //     sub: n  split this segment into n equal smaller pieces (used to re-split
 //             only what is left, as in "5/8 of the rest") }
 //
@@ -58,7 +59,7 @@ MG.bars = (() => {
       let x = nameW;
       for (const s of segmentsOf(row)) {
         const w = s.w * u;
-        out += `<rect x="${x}" y="${y}" width="${w}" height="${rowH}" class="seg ${s.kind || 'unit'} ${s.shade ? 'shade' : ''}"></rect>`;
+        out += `<rect x="${x}" y="${y}" width="${w}" height="${rowH}" class="seg ${s.kind || 'unit'} ${s.shade === 2 ? 'shade2' : s.shade ? 'shade' : ''}"></rect>`;
         if (s.sub > 1) {
           for (let i = 1; i < s.sub; i++) out += `<line x1="${x + (w * i) / s.sub}" y1="${y}" x2="${x + (w * i) / s.sub}" y2="${y + rowH}" class="sub"></line>`;
         }
