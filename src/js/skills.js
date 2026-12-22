@@ -30,7 +30,7 @@ MG.skills = (() => {
     // Grade 5
     { id: 'g5.tens', band: 'g5', order: 1, name: 'Multiply and divide by tens', curriculum: DM, chapters: '5A ch. 1, ch. 3', icon: '✖️' },
     { id: 'g5.compensation', band: 'g5', order: 2, name: 'Mental math by compensation', curriculum: DM, chapters: '5A ch. 2', icon: '🧠' },
-    { id: 'g5.units_method', band: 'g5', order: 3, name: 'Units method', curriculum: DM, chapters: '5A ch. 2', icon: '📦' },
+    { id: 'g5.units_method', band: 'g5', order: 3, name: 'Units method', curriculum: DM, chapters: '5A ch. 2', icon: '📦', status: 'ready' },
     { id: 'g5.mixed_numbers', band: 'g5', order: 4, name: 'Add and subtract mixed numbers', curriculum: DM, chapters: '5A ch. 4', icon: '🍕' },
     { id: 'g5.multiply_fractions', band: 'g5', order: 5, name: 'Multiply fractions', curriculum: DM, chapters: '5A ch. 5', icon: '🟦' },
     { id: 'g5.fraction_word_problems', band: 'g5', order: 6, priority: true, name: 'Fraction word problems', curriculum: DM, chapters: '5A ch. 6', icon: '📝' },

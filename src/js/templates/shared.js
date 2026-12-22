@@ -22,6 +22,11 @@
 //   tiles   eq with '□' slots, tiles: numbers to tap, answer: numbers for the
 //           slots in order, anyOrder: true when the order may be swapped (+)
 //   number  eq with one '□' the keypad fills, answer: number
+//           (maxDigits: longest answer the keypad takes, default 3)
+//   bars    build a bar model: rows [{ name, units, extras, extraLabel, extraW }]
+//           are the target, extras: true when extra-piece buttons show,
+//           maxUnits, model: the finished model (bars.js format) shown in the
+//           work area and as the copy-this picture
 //
 // A bond is { whole, parts: [a, b] }, each a number, '?' or '□'.
 
