@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
-const MG = loadMG(['js/util.js', 'js/skills.js', 'js/templates/shared.js', 'js/templates/g1_story.js',
+const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g5_units.js',
   'js/templates/g1_missing.js', 'js/glossary.js']);
 const G = MG.glossary;
 
@@ -35,9 +35,9 @@ test('every word has a meaning, read-aloud text and a picture', () => {
   }
 });
 
-test('the grade 1 skills introduce every intro word somewhere in a learn step', () => {
+test('the ready skills introduce every intro word somewhere in a learn step', () => {
   const seen = new Set();
-  for (const id of ['g1.story_to_equation', 'g1.missing_numbers']) {
+  for (const id of ['g1.story_to_equation', 'g1.missing_numbers', 'g5.units_method']) {
     const tpl = MG.templates[id];
     for (let tier = 1; tier <= tpl.tiers; tier++) {
       for (let i = 0; i < 300; i++) {

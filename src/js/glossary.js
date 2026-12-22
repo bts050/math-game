@@ -113,6 +113,28 @@ MG.glossary = (() => {
       <div class="term-facts"><span>3 + 2 = 5</span><span>2 + 3 = 5</span><span>5 − 3 = 2</span><span>5 − 2 = 3</span></div>`,
   });
 
+  // Grade 5: bar models and units (pictures drawn by bars.js).
+  add({
+    id: 'bar_model',
+    word: 'bar model',
+    match: 'bar models?',
+    intro: true,
+    def: 'A bar model shows the story with bars. A longer bar means more. A bracket shows a total.',
+    say: 'A bar model shows the story with bars. A longer bar means more. A bracket shows a total.',
+    picture: () => MG.bars.svg({ rows: [{ name: 'Ali', units: 3 }, { name: 'Ben', units: 1 }], total: { label: 96 } },
+      { label: 'Ali has 3 units, Ben has 1 unit, 96 altogether' }),
+  });
+  add({
+    id: 'unit',
+    word: 'unit',
+    match: 'units?',
+    intro: true,
+    def: 'A unit is one equal piece of a bar. Every unit is worth the same amount. Find 1 unit, then you can find any number of units.',
+    say: 'A unit is one equal piece of a bar. Every unit is worth the same amount. Find 1 unit, then you can find any number of units.',
+    picture: () => MG.bars.svg({ rows: [{ name: '', segments: [{ w: 1, label: '1 unit', shade: true }, { w: 1 }, { w: 1 }] }] },
+      { label: 'A bar of 3 equal units, one of them marked' }),
+  });
+
   // ---------- the card (browser only) ----------
 
   let openNow = false;

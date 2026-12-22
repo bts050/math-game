@@ -54,6 +54,7 @@
       }
       if (t === '?') return '<span class="eq-box q">?</span>';
       if (typeof t === 'number') return `<span class="eq-n">${t}</span>`;
+      if (/[a-z]/i.test(t)) return `<span class="eq-word">${esc(t)}</span>`;
       return `<span class="eq-op">${esc(t)}</span>`;
     }).join('')}</div>`;
   }
@@ -149,6 +150,7 @@
       feedback: null,
       startedAt: Date.now(),
       replayIndex: 0,
+      bars: null, // the bars a kid is building: [{ units, extras }] per row
       result: null,
     });
     if (P.autoHint && P.mode === 'process') {
@@ -188,7 +190,7 @@
           <button class="icon-btn speak" id="speak" aria-label="Read aloud">🔊</button>
         </section>
         <section class="work" ${P.work.length ? '' : 'hidden'}>
-          ${P.work.map((w) => `<div class="work-item">${w.bond ? bondSvg(w.bond, { small: true }) : eqHtml(w.eq)}</div>`).join('')}
+          ${P.work.map((w) => `<div class="work-item ${w.bars ? 'wide' : ''}">${w.bond ? bondSvg(w.bond, { small: true }) : w.bars ? MG.bars.svg(w.bars, { small: true }) : eqHtml(w.eq)}</div>`).join('')}
         </section>
         <section class="step" id="step">${P.phase === 'done' ? doneHtml() : P.phase === 'replay' ? replayHtml() : stepHtml()}</section>
       </div>`, { keepScroll: true });
@@ -248,6 +250,8 @@
           <button class="tile ${P.level >= 2 && n === st.answer[next] ? 'glow' : ''}" data-tile="${i}" ${P.fills.includes(n) && countIn(P.fills, n) >= countIn(st.tiles, n) ? 'disabled' : ''}>${n}</button>`).join('')}
         </div>
         <p class="muted small center">Tap a number to put it in the next box. Tap a box to empty it.</p>`;
+    } else if (st.kind === 'bars') {
+      body = barsBuildHtml(st);
     } else if (st.kind === 'number') {
       body = `
         ${eqHtml(st.eq, { fills: [P.typed], active: 0, ghost: P.level >= 2 ? st.answer : null })}
@@ -264,6 +268,34 @@
   }
 
   const countIn = (list, n) => list.filter((x) => x === n).length;
+
+  // Build the bar model: each row gets + and − buttons for units (and for the
+  // extra pieces when the problem has them). Tapping only, no dragging.
+  function barsBuildHtml(st) {
+    if (!P.bars) P.bars = st.rows.map(() => ({ units: 0, extras: 0 }));
+    const ex = st.rows.find((r) => r.extras) || {};
+    const model = {
+      rows: st.rows.map((r, i) => ({ name: r.name, units: P.bars[i].units, extras: P.bars[i].extras, extraLabel: ex.extraLabel, extraW: ex.extraW })),
+    };
+    const ctl = (i, part, label) => `
+        <div class="bar-ctl-pair">
+          <button class="key fn" data-bar="${i}" data-part="${part}" data-d="-1" aria-label="One less ${label}" ${P.bars[i][part] ? '' : 'disabled'}>−</button>
+          <span class="bar-count">${P.bars[i][part]} ${label}</span>
+          <button class="key" data-bar="${i}" data-part="${part}" data-d="1" aria-label="One more ${label}">+</button>
+        </div>`;
+    const ghost = P.level >= 2 ? `<p class="muted small center">Copy this:</p>${MG.bars.svg(st.model, { ghost: true })}` : '';
+    return `
+      <div class="bar-build">${MG.bars.svg(model, { scaleUnits: 6 })}</div>
+      ${ghost}
+      <div class="bar-ctls">${st.rows.map((r, i) => `
+        <div class="bar-ctl">
+          <span class="bar-ctl-name">${esc(r.name)}</span>
+          ${ctl(i, 'units', P.bars[i].units === 1 ? 'unit' : 'units')}
+          ${st.extras ? ctl(i, 'extras', `${P.bars[i].extras === 1 ? 'piece' : 'pieces'} of ${esc(ex.extraLabel)}`) : ''}
+        </div>`).join('')}
+      </div>
+      <div class="actions center"><button class="btn" id="bars-check">Check my bars ✓</button></div>`;
+  }
 
   function keypadHtml() {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
@@ -299,6 +331,8 @@
     if (st.kind === 'choice') {
       const o = st.options.find((x) => x.id === st.correct);
       shown = `<div class="choices ${o.bond ? 'bonds' : ''}"><div class="choice glow static">${o.bond ? bondSvg(o.bond) : labelHtml(o.label)}</div></div>`;
+    } else if (st.kind === 'bars') {
+      shown = MG.bars.svg(st.model);
     } else if (st.kind === 'tiles') {
       shown = eqHtml(st.eq, { fills: st.answer });
     } else {
@@ -336,6 +370,22 @@
       };
     });
     $$('[data-key]').forEach((b) => { b.onclick = () => pressKey(b.dataset.key); });
+    $$('[data-bar]').forEach((b) => {
+      b.onclick = () => {
+        const row = P.bars[Number(b.dataset.bar)];
+        const field = b.dataset.part;
+        const max = field === 'units' ? currentStep().maxUnits : 4;
+        row[field] = Math.max(0, Math.min(max, row[field] + Number(b.dataset.d)));
+        P.feedback = null;
+        draw();
+      };
+    });
+    const barsOk = $('#bars-check');
+    if (barsOk) barsOk.onclick = () => {
+      const st = currentStep();
+      const ok = st.rows.every((r, i) => P.bars[i].units === r.units && P.bars[i].extras === r.extras);
+      check(ok ? 'bars-ok' : 'bars-wrong');
+    };
     const next = $('#next');
     if (next) { next.onclick = newProblem; next.focus(); }
     const rn = $('#replay-next');
@@ -365,7 +415,7 @@
     if (P.phase !== 'step') return;
     if (k === 'del') P.typed = P.typed.slice(0, -1);
     else if (k === 'ok') { if (P.typed) return check(Number(P.typed)); return; }
-    else if (P.typed.length < 3) P.typed = (P.typed === '0' ? '' : P.typed) + k;
+    else if (P.typed.length < (currentStep().maxDigits || 3)) P.typed = (P.typed === '0' ? '' : P.typed) + k;
     P.feedback = null;
     draw();
   }
@@ -389,6 +439,7 @@
   function isRight(st, value) {
     if (st.kind === 'choice') return value === st.correct;
     if (st.kind === 'tiles') return value === 'tiles-ok';
+    if (st.kind === 'bars') return value === 'bars-ok';
     return value === st.answer;
   }
 
@@ -401,6 +452,7 @@
       if (st.work) P.work.push(st.work);
       if (P.stepIndex === P.problem.steps.length - 1) return finish(true);
       P.stepIndex += 1;
+      P.bars = null;
       Object.assign(P, { level: 0, fills: [], typed: '', feedback: { kind: 'good', text: MG.util.pick(PRAISE) } });
       return draw();
     }
