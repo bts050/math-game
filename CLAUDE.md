@@ -29,6 +29,7 @@ src/
     storage.js          IndexedDB: stores, kids, sessions, backup export, merge writes
     backup.js           backup file format, validation, combine rules (pure, tested in Node)
     progress.js         stars, tier moves, solve-mode unlock (pure, tested in Node)
+    variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
     pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards
     templates/          one problem template per skill (pure, tested in Node)
@@ -36,9 +37,9 @@ src/
       g1_story.js       Story to equation
       g1_missing.js     Missing numbers and + or −
       g5_units.js       Units method (bar model, then the book's "5 units → …, 1 unit → …" scaffold)
-    ui.js               render, toast, confirm dialog, banner, read-aloud
-    sound.js            sound effects made with Web Audio (no sound files): right, wrong, perfect-score fanfare
-    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, bar model, unit)
+    ui.js               render, toast, confirm dialog, banner, read-aloud, the Players button
+    sound.js            sound effects made with Web Audio (no sound files): right, wrong, perfect-score fanfare, Quick solve unlock, a click on every button
+    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, bar model, unit)
     pwa.js              service worker registration, update banner, install prompt
     screens.js          screens: who's playing, which grade?, kid home, parent page, add/edit kid
     play.js             skill screen (pick a mode) and the play screen that runs any template
@@ -51,7 +52,7 @@ tools/
   build.js              src/ + public/ → dist/ (one self-contained index.html + companions)
   serve.js              local test server at http://localhost:8080/math-game/
 test/                   node:test tests: backup rules, build output, skill catalogue, progress math,
-                        math words, question pictures, the bar engine, and thousands of generated problems per skill and tier
+                        math words, question pictures, no repeats, the bar engine, and thousands of generated problems per skill and tier
 .github/workflows/
   ci.yml                build + tests on every pull request
   pages.yml             build + tests + publish dist/ to GitHub Pages on every merge to main
@@ -77,16 +78,17 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 
 ## How play works
 
-- **Kid flow:** Who's playing → Which grade? → skill map → a skill → **Learn the steps** (process mode) or **Quick solve** (solve mode) → problems one after another.
+- **Kid flow:** Who's playing → Which grade? → skill map → a skill → **Learn the steps** (process mode) or **Quick solve** (solve mode) → problems one after another. Every kid screen has a **Players** button that goes straight back to Who's playing.
 - **Learn the steps:** each problem opens on a question screen: the question large, a picture of it (`problem.picture`, drawn by `pictures.js`, the unknown always a "?") and a **Start the steps** button. Then the template's steps, one at a time, each labelled "Step 2 of 4" with a dot per step; the kid can't move on until the step is right. First wrong try (or the Help button) shows the step's nudge; a second wrong try on the same step shows the step (the right choice glows, or the answer appears faintly) and the kid copies it. Never shows the answer on the first miss. Every check opens a popup ("Yes!" or "Not quite." with the nudge) that the kid taps to clear (Enter, Space or Escape on a laptop); after a right answer the next step comes once the popup is cleared. Sounds: a ding for right, a soft tone for wrong, a fanfare and star burst for 3 stars.
-- **Quick solve:** no question screen; one answer, two tries, with the same popups. Wrong twice replays the learn-mode steps for that exact problem, then a new problem. Unlocks after 3 three-star learn problems on that skill.
+- **Quick solve:** no question screen; one answer, two tries, with the same popups. Wrong twice replays the learn-mode steps for that exact problem, then a new problem. Unlocks after 3 three-star learn problems on that skill; a gold badge pops up with its own fanfare when it does.
+- **No repeats:** `variety.js` rejects a new problem that is the same as, or has the same numbers as, one of the kid's last 40 on that skill (read back from saved attempts, so it holds across sittings), and the same story frame as the last 4. Word-problem templates name their story frame in `data.frame`. A new story frame goes at the end of its list (frame ids are list positions).
 - **Stars, tiers, unlocks:** all in `progress.js` (rules at its top). Tier moves happen inside a sitting; `next_tier` on the last attempt is where the kid starts next time.
 - Templates only produce data; `play.js` draws any template. Step kinds: `choice` (buttons or number bonds), `tiles` (tap numbers into equation boxes), `number` (on-screen keypad; typing digits and Enter also work on a laptop; `maxDigits` allows longer answers), `bars` (build a bar model by tapping + and − for units, and for extra pieces when the problem has them; Help twice shows the model faintly to copy).
 - **Math words:** words from `glossary.js` in step prompts and hints get a dotted underline; tapping one opens a card with a picture, a one-line meaning and 🔊. The first time a kid meets a word in a learn step the card opens by itself as "New word!" (once per kid per device, kept in meta `seen_terms:<kid id>`). Quick solve never opens it by itself.
 
 ### Adding a skill
 
-1. Write `src/js/templates/<band>_<name>.js` following the format in `templates/shared.js`, with 3 tiers and a nudge on every step. Use the glossary words (whole, part, number bond, related fact, bar model, unit) in step prompts so kids can tap them; add a new word with `MG.glossary.add` when a skill needs one. Give every problem a `picture` for the question screen (kinds at the top of `pictures.js`). Register it as `MG.templates['<skill id>']`.
+1. Write `src/js/templates/<band>_<name>.js` following the format in `templates/shared.js`, with 3 tiers and a nudge on every step. Use the glossary words (whole, part, number bond, related fact, equation, bar model, unit) in step prompts so kids can tap them; add a new word with `MG.glossary.add` when a skill needs one. Give every problem a `picture` for the question screen (kinds at the top of `pictures.js`). Register it as `MG.templates['<skill id>']`.
 2. Add the file to `SCRIPTS` in `tools/build.js` (after `templates/shared.js`).
 3. Set the skill's `status: 'ready'` in `skills.js`.
 4. Add it to `test/templates.test.js`: generate thousands per tier and check ranges, that every equation holds, and that the steps agree with the answer.

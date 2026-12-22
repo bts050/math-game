@@ -3,6 +3,8 @@
 //   right()    a quick two-note ding for a right step
 //   wrong()    a soft low "hmm" for a wrong try
 //   perfect()  a little fanfare for a 3-star problem
+//   unlock()   a bigger fanfare when Quick solve opens
+//   tap()      a soft click for every button (added below for the whole page)
 // Browsers only allow sound after a tap, which is always true here.
 
 MG.sound = (() => {
@@ -57,5 +59,22 @@ MG.sound = (() => {
     [1568, 0.62, 0.18, { type: 'sine', volume: 0.08 }], [2093, 0.74, 0.3, { type: 'sine', volume: 0.08 }],
   ]);
 
-  return { right, wrong, perfect };
+  // Two rising runs and a bright chord.
+  const unlock = () => play([
+    [523, 0, 0.12], [659, 0.1, 0.12], [784, 0.2, 0.12], [1047, 0.3, 0.16],
+    [659, 0.5, 0.12], [784, 0.6, 0.12], [1047, 0.7, 0.12], [1319, 0.8, 0.16],
+    [1047, 1.0, 0.9, { volume: 0.2 }], [1319, 1.0, 0.9, { volume: 0.12 }], [1568, 1.0, 0.9, { volume: 0.1 }],
+    [2093, 1.2, 0.25, { type: 'sine', volume: 0.07 }], [2637, 1.35, 0.3, { type: 'sine', volume: 0.06 }],
+  ]);
+  const tap = () => play([[880, 0, 0.07, { type: 'sine', volume: 0.07 }], [1320, 0.015, 0.05, { type: 'sine', volume: 0.03 }]]);
+
+  // Every button on every screen clicks when it is pressed.
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest && e.target.closest('button');
+      if (b && !b.disabled) MG.sound.tap();
+    }, { passive: true });
+  }
+
+  return { right, wrong, perfect, unlock, tap };
 })();

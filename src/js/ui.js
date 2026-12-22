@@ -89,5 +89,14 @@ MG.ui = (() => {
     return `<span class="avatar ${size}" style="background:${a.color}" aria-hidden="true">${a.emoji}</span>`;
   }
 
-  return { $, $$, esc, render, toast, confirm, banner, speak, avatarHtml };
+  // The button on every kid screen that goes straight back to "Who's playing?"
+  // (wired once for the whole page, so screens only add the html).
+  const playersBtn = () => '<button class="btn secondary players-btn" data-players aria-label="Players: back to Who’s playing?"><span aria-hidden="true">👥</span><span class="players-label">Players</span></button>';
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (e) => {
+      if (e.target.closest && e.target.closest('[data-players]')) MG.app.go('who');
+    });
+  }
+
+  return { $, $$, esc, render, toast, confirm, banner, speak, avatarHtml, playersBtn };
 })();
