@@ -75,6 +75,7 @@
 
   async function skill({ kidId, band, skillId }) {
     const kid = (await MG.storage.listKids()).find((k) => k.id === kidId);
+    MG.sound.forKid(kid);
     const s = MG.skills.byId(skillId);
     if (!kid || !s) return MG.app.go('who');
     const sum = MG.progress.skillSummary(await MG.storage.attemptsFor(kidId, skillId), await MG.storage.getOverride(kidId, skillId));
@@ -127,6 +128,7 @@
 
   async function play({ kidId, band, skillId, mode, tier }) {
     const kid = (await MG.storage.listKids()).find((k) => k.id === kidId);
+    MG.sound.forKid(kid);
     const tpl = MG.templates[skillId];
     if (!kid || !tpl) return MG.app.go('who');
     P = {
@@ -270,14 +272,18 @@
   }
 
   // Open a popup over the step; `then` runs when the kid taps it away.
-  function showPop(kind, title, text, then) {
+  // kind: good, bad, or a celebration (unlock, sticker, streak) with its own
+  // medal; `medal` is the emoji on it.
+  function showPop(kind, title, text, then, medal = '⚡') {
+    const party = ['unlock', 'sticker', 'streak'].includes(kind);
     P.pop = kind === 'good'
       ? { kind, title, text, then, icon: MG.util.pick(RIGHT_ICONS), tap: 'Tap to go on' }
-      : kind === 'unlock'
-        ? { kind, title, text, then, icon: '<span class="medal"><span>⚡</span></span>', tap: 'Tap to go on' }
+      : party
+        ? { kind: `party ${kind}`, title, text, then, icon: `<span class="medal"><span>${medal}</span></span>`, tap: 'Tap to go on' }
         : { kind, title, text, then, icon: '🤔', tap: 'Tap to try again' };
     if (kind === 'good') MG.sound.right();
-    else if (kind === 'unlock') MG.sound.unlock();
+    else if (kind === 'streak') MG.sound.perfect();
+    else if (party) MG.sound.unlock();
     else MG.sound.wrong();
     draw();
   }
@@ -584,6 +590,9 @@
     const before = P.tier;
     const moved = MG.progress.moveTier({ tier: P.tier, maxTier: P.maxTier, right: P.right, miss: P.miss }, stars);
     const summaryBefore = MG.progress.skillSummary(await MG.storage.attemptsFor(P.kid.id, P.skillId));
+    const allBefore = await MG.storage.getAllByKid('attempts', P.kid.id);
+    const starsBefore = MG.rewards.totalStars(allBefore);
+    const streakBefore = MG.rewards.streak(allBefore, MG.rewards.dayKey(MG.util.nowIso()));
 
     const attempt = {
       id: MG.util.uuid(),
@@ -619,9 +628,21 @@
         tierMsg: moved.tier > before ? `Level up! Now level ${moved.tier}.` : moved.tier < before ? `Let’s practise at level ${moved.tier} for a bit.` : '',
       },
     });
-    if (unlockMsg) {
-      // A badge pops up over the stars, with its own fanfare.
-      return showPop('unlock', 'Quick solve unlocked!', 'Three perfect games! Now you can play Quick solve on this skill.');
+    // Badges pop up over the stars, one after another, each with its fanfare.
+    const pops = [];
+    if (unlockMsg) pops.push(['unlock', 'Quick solve unlocked!', 'Three perfect games! Now you can play Quick solve on this skill.', '⚡']);
+    const sticker = MG.rewards.newSticker(starsBefore, starsBefore + stars);
+    if (sticker) pops.push(['sticker', 'New sticker!', `You earned the ${sticker.name} sticker. It’s in your sticker book.`, sticker.emoji]);
+    if (streakBefore.todayCount + 1 === MG.rewards.DAY_GOAL) {
+      const days = streakBefore.days + 1;
+      pops.push(['streak', `${days}-day streak!`, `You did ${MG.rewards.DAY_GOAL} problems today. Come back tomorrow to make it grow!`, '🔥']);
+    }
+    if (pops.length) {
+      const next = (list) => {
+        const [kind, title, text, medal] = list[0];
+        showPop(kind, title, text, list.length > 1 ? () => next(list.slice(1)) : null, medal);
+      };
+      return next(pops);
     }
     draw();
     if (stars === 3) MG.sound.perfect();

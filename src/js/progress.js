@@ -12,11 +12,15 @@
 // starts with its first hint showing. The tier a kid ends on is where they
 // start next time.
 // Solve mode unlocks after 3 three-star learn-mode problems on that skill.
+// Mastered: at least 8 of the last 10 solve-mode problems right first try, at
+// the top tier.
 
 MG.progress = (() => {
   const SOLVE_UNLOCK = 3;
   const UP_AFTER = 3;
   const DOWN_AFTER = 2;
+  const MASTER_OF = 10;
+  const MASTER_NEED = 8;
 
   // steps: [{ wrong, nudges, shown }] as recorded by the play screen.
   function processStars(steps) {
@@ -54,20 +58,46 @@ MG.progress = (() => {
   }
 
   // attempts: every stored attempt for one kid and one skill.
-  function skillSummary(attempts, override = null) {
+  function skillSummary(attempts, override = null, maxTier = 3) {
     const sorted = attempts.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
     const perfectLearn = sorted.filter((a) => a.mode === 'process' && a.stars === 3).length;
     const last = sorted[sorted.length - 1];
     const startTier = override?.start_tier || last?.next_tier || last?.tier || 1;
+    const topSolves = sorted.filter((a) => a.mode === 'solve' && a.tier === maxTier).slice(-MASTER_OF);
+    const mastered = topSolves.filter((a) => a.stars === 3).length >= MASTER_NEED;
+    const solveUnlocked = perfectLearn >= SOLVE_UNLOCK || override?.unlocked === true;
     return {
       played: sorted.length,
       stars: sorted.reduce((n, a) => n + (a.stars || 0), 0),
       perfectLearn,
-      solveUnlocked: perfectLearn >= SOLVE_UNLOCK || override?.unlocked === true,
+      solveUnlocked,
+      mastered,
+      // for the parent page: new, learning, solve (Quick solve open) or mastered
+      status: !sorted.length ? 'new' : mastered ? 'mastered' : solveUnlocked ? 'solve' : 'learning',
       toUnlock: Math.max(0, SOLVE_UNLOCK - perfectLearn),
       startTier,
     };
   }
 
-  return { SOLVE_UNLOCK, processStars, solveStars, setupCorrect, moveTier, skillSummary };
+  // The learn-mode step a kid misses most on a skill (wrong tries plus shown
+  // steps), as { id, misses, attempts }, or null when nothing was missed.
+  // Step ids from the right side of a both-sides problem ("r_whole") count as
+  // the same step.
+  function mostMissed(attempts) {
+    const miss = {};
+    let n = 0;
+    for (const a of attempts) {
+      if (a.mode !== 'process' || !Array.isArray(a.steps)) continue;
+      n += 1;
+      for (const st of a.steps) {
+        const id = String(st.id || '').replace(/^r_/, '');
+        const m = (st.wrong || 0) + (st.shown ? 1 : 0);
+        if (m) miss[id] = (miss[id] || 0) + m;
+      }
+    }
+    const top = Object.entries(miss).sort((x, y) => y[1] - x[1])[0];
+    return top ? { id: top[0], misses: top[1], attempts: n } : null;
+  }
+
+  return { SOLVE_UNLOCK, mostMissed, processStars, solveStars, setupCorrect, moveTier, skillSummary };
 })();

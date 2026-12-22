@@ -1,8 +1,10 @@
 // screens.js: the screens of the foundation release.
 //   who      "Who's playing?" avatar picker, with the hold-to-open gear
 //   grade    "Which grade?" a kid picks the grade (band) they want to play
-//   kid      a kid's home for the chosen band: its skill map (skills arrive in later PRs)
+//   kid      a kid's home for the chosen band: sticker book and streak, and the skill map
+//   stickers a kid's sticker book (rewards.js)
 //   parent   parent page: players, backup and restore, this device
+//   progress parent page for one kid: this week, and each skill's status and most-missed step
 //   kidForm  add or edit a kid
 // Each screen is a function that renders into #app and wires its own events.
 
@@ -13,6 +15,7 @@ MG.screens = (() => {
 
   // ---------------- Who's playing ----------------
   async function who() {
+    MG.sound.forKid(null);
     const kids = await MG.storage.listKids();
     const cards = kids.map((k) => `
       <button class="kid-card" data-kid="${esc(k.id)}">
@@ -108,6 +111,7 @@ MG.screens = (() => {
   // device only (meta last_band:<kid id>) and marked "Last time".
   async function grade({ kidId }) {
     const kids = await MG.storage.listKids();
+    MG.sound.forKid(kids.find((x) => x.id === kidId));
     const k = kids.find((x) => x.id === kidId);
     if (!k) return MG.app.go('who');
     const last = await MG.storage.getMeta(`last_band:${k.id}`);
@@ -151,6 +155,7 @@ MG.screens = (() => {
     const kids = await MG.storage.listKids();
     const k = kids.find((x) => x.id === kidId);
     if (!k) return MG.app.go('who');
+    MG.sound.forKid(k);
     if (!MG.skills.BANDS[bandId]) return MG.app.go('grade', { kidId });
     const band = MG.skills.BANDS[bandId];
     const skills = MG.skills.forBand(bandId);
@@ -173,6 +178,20 @@ MG.screens = (() => {
         <span class="s-ch">${esc(s.chapters)}</span>
         <span class="badge">Coming soon</span>
       </div>`)).join('');
+    const all = await MG.storage.getAllByKid('attempts', k.id);
+    const book = MG.rewards.stickers(MG.rewards.totalStars(all));
+    const st = MG.rewards.streak(all, MG.rewards.dayKey(MG.util.nowIso()));
+    const rewards = `
+      <div class="reward-bar">
+        <button class="reward" id="stickers">
+          <span class="r-icon" aria-hidden="true">${book.count ? book.earned[book.count - 1].emoji : '📒'}</span>
+          <span class="r-text"><b>Sticker book</b><span class="muted small">${book.count} ${book.count === 1 ? 'sticker' : 'stickers'}${book.next ? ` · ${book.toNext} ★ to the next` : ' · all collected!'}</span></span>
+        </button>
+        <div class="reward ${st.todayDone ? 'done' : ''}">
+          <span class="r-icon" aria-hidden="true">🔥</span>
+          <span class="r-text"><b>${st.days}-day streak</b><span class="muted small">${st.todayDone ? 'Today’s 5 problems done!' : `Today: ${st.todayCount} of ${st.goal} problems`}</span></span>
+        </div>
+      </div>`;
     const anyReady = skills.some((s) => s.status === 'ready');
     const greeting = anyReady ? 'Pick a game to play.' : 'Your math games are being built. They will show up here soon!';
 
@@ -191,12 +210,14 @@ MG.screens = (() => {
           <button class="btn secondary" id="change-grade">Change grade</button>
           ${MG.ui.playersBtn()}
         </div>
+        ${rewards}
         <div class="note">${greeting}</div>
         <div class="skill-grid">${tiles}</div>
       </div>`);
 
     $('#back').onclick = () => MG.app.go('who');
     $('#change-grade').onclick = () => MG.app.go('grade', { kidId: k.id });
+    $('#stickers').onclick = () => MG.app.go('stickers', { kidId: k.id, band: bandId });
     const sp = $('#speak');
     if (sp) sp.onclick = () => MG.ui.speak(`Hi ${k.display_name}! ${greeting}`);
     $$('[data-skill]').forEach((b) => {
@@ -206,6 +227,7 @@ MG.screens = (() => {
 
   // ---------------- Parent page ----------------
   async function parent({ notice } = {}) {
+    MG.sound.forKid(null);
     const kids = await MG.storage.listKids();
     const lastBackup = await MG.storage.getMeta('last_backup_at');
     const deviceName = await MG.storage.getMeta('device_name', '');
@@ -218,8 +240,9 @@ MG.screens = (() => {
         ${avatarHtml(k.avatar, 'sm')}
         <div class="grow">
           <div class="title">${esc(k.display_name)}</div>
-          <div class="muted small">Read-aloud ${k.settings?.read_aloud ? 'on' : 'off'} · timer ${k.settings?.timer ? 'on' : 'off'}</div>
+          <div class="muted small">Read-aloud ${k.settings?.read_aloud ? 'on' : 'off'} · sounds ${k.settings?.sound === false ? 'off' : 'on'} · timer ${k.settings?.timer ? 'on' : 'off'}</div>
         </div>
+        <button class="btn" data-progress="${esc(k.id)}">Progress</button>
         <button class="btn secondary" data-edit="${esc(k.id)}">Edit</button>
       </div>`).join('');
 
@@ -284,6 +307,7 @@ MG.screens = (() => {
     $('#done').onclick = () => MG.app.go('who');
     $('#add').onclick = () => MG.app.go('kidForm', {});
     $$('[data-edit]').forEach((b) => { b.onclick = () => MG.app.go('kidForm', { kidId: b.dataset.edit }); });
+    $$('[data-progress]').forEach((b) => { b.onclick = () => MG.app.go('progress', { kidId: b.dataset.progress }); });
     $('#backup').onclick = downloadBackup;
     $('#restore').onclick = () => $('#restore-file').click();
     $('#restore-file').onchange = (e) => restoreFromFile(e.target.files[0]);
@@ -365,6 +389,105 @@ MG.screens = (() => {
     parent({ notice: { kind: 'ok', text: `Restored: ${newKids} new player${newKids === 1 ? '' : 's'}, ${newAttempts} played problem${newAttempts === 1 ? '' : 's'}, ${c.kids.updated} player${c.kids.updated === 1 ? '' : 's'} updated.` } });
   }
 
+  // ---------------- Sticker book ----------------
+  async function stickers({ kidId, band }) {
+    const k = (await MG.storage.listKids()).find((x) => x.id === kidId);
+    if (!k) return MG.app.go('who');
+    MG.sound.forKid(k);
+    const stars = MG.rewards.totalStars(await MG.storage.getAllByKid('attempts', k.id));
+    const book = MG.rewards.stickers(stars);
+    const pct = Math.round((100 * book.intoNext) / MG.rewards.STARS_PER_STICKER);
+    const cells = MG.rewards.STICKERS.map((s, i) => (i < book.count
+      ? `<div class="sticker got"><span class="st-e" aria-hidden="true">${s.emoji}</span><span class="st-name">${esc(s.name)}</span></div>`
+      : `<div class="sticker ${i === book.count ? 'next' : ''}" aria-label="Not collected yet"><span class="st-e" aria-hidden="true">?</span><span class="st-name">${i === book.count ? `${book.toNext} ★ to go` : ''}</span></div>`)).join('');
+    render(`
+      <div class="screen">
+        <div class="topbar">
+          <button class="icon-btn" id="back" aria-label="Back to the skill map">←</button>
+          <div class="hello">
+            ${avatarHtml(k.avatar, 'sm')}
+            <div><h1>${esc(k.display_name)}’s stickers</h1><div class="muted">★ ${stars} stars · ${book.count} of ${MG.rewards.STICKERS.length} stickers</div></div>
+          </div>
+          ${MG.ui.playersBtn()}
+        </div>
+        <div class="panel sticker-progress">
+          ${book.next
+            ? `<p><b>${book.toNext} more ${book.toNext === 1 ? 'star' : 'stars'}</b> for the next sticker. Every ${MG.rewards.STARS_PER_STICKER} stars earns one.</p>
+               <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="${MG.rewards.STARS_PER_STICKER}" aria-valuenow="${book.intoNext}"><span style="width:${pct}%"></span></div>`
+            : '<p><b>You collected every sticker!</b></p>'}
+        </div>
+        <div class="sticker-grid">${cells}</div>
+      </div>`);
+    $('#back').onclick = () => MG.app.go(band ? 'kid' : 'grade', { kidId: k.id, band });
+  }
+
+  // ---------------- Parent page: one kid's progress ----------------
+  // Short names for template step ids, for "most missed".
+  const STEP_NAMES = {
+    model: 'Picking the number bond that fits the story', sign: 'Choosing add or subtract', equation: 'Putting the numbers in the equation boxes',
+    answer: 'Working out the answer', whole: 'Finding the whole', related: 'Using the related fact', compare: 'Telling more from less',
+    left: 'Working out the side with no box', bars: 'Drawing the bar model', units: 'Counting the units', units_value: 'Finding what the units are worth',
+    extras: 'Adding up the extra pieces', one_unit: 'Finding 1 unit', ask: 'Finding what the question asks', rest_units: 'Counting the units left',
+    resplit: 'Taking a fraction of the rest (not of the whole)', parts: 'Cutting the rest into equal parts', left_parts: 'Counting the parts left',
+    second_parts: 'Counting the second part', used_parts: 'Counting the parts used', one_part: 'Finding 1 part', left_units: 'Counting the units left',
+    per_one: 'Pieces in 1 whole', pieces: 'Counting all the pieces', groups: 'Grouping the pieces',
+  };
+  const STATUS = { new: ['Not started', ''], learning: ['Learning', 'learning'], solve: ['Quick solve open', 'solve'], mastered: ['Mastered', 'mastered'] };
+
+  async function progress({ kidId }) {
+    MG.sound.forKid(null);
+    const k = (await MG.storage.listKids()).find((x) => x.id === kidId);
+    if (!k) return MG.app.go('parent');
+    const all = await MG.storage.getAllByKid('attempts', k.id);
+    const now = MG.util.nowIso();
+    const wk = MG.rewards.week(all, now);
+    const book = MG.rewards.stickers(MG.rewards.totalStars(all));
+    const st = MG.rewards.streak(all, MG.rewards.dayKey(now));
+    const bands = [];
+    for (const band of Object.values(MG.skills.BANDS)) {
+      const rows = [];
+      for (const s of MG.skills.forBand(band.id).filter((x) => x.status === 'ready')) {
+        const at = all.filter((a) => a.skill_id === s.id);
+        const sum = MG.progress.skillSummary(at, await MG.storage.getOverride(k.id, s.id), MG.templates[s.id]?.tiers || 3);
+        const mm = MG.progress.mostMissed(at);
+        const [label, cls] = STATUS[sum.status];
+        rows.push(`
+          <tr>
+            <td><span aria-hidden="true">${s.icon}</span> ${esc(s.name)}</td>
+            <td><span class="chip ${cls}">${label}</span></td>
+            <td class="num">${sum.played}</td>
+            <td class="num">★ ${sum.stars}</td>
+            <td class="num">${sum.played ? sum.startTier : '–'}</td>
+            <td>${mm ? `${esc(STEP_NAMES[mm.id] || mm.id)} <span class="muted small">(${mm.misses} ${mm.misses === 1 ? 'miss' : 'misses'} in ${mm.attempts} learn ${mm.attempts === 1 ? 'problem' : 'problems'})</span>` : '<span class="muted">–</span>'}</td>
+          </tr>`);
+      }
+      if (rows.length) bands.push(`<section class="panel"><h2>${esc(band.name)}</h2>
+        <div class="table-wrap"><table class="progress-table">
+          <thead><tr><th>Skill</th><th>Status</th><th class="num">Played</th><th class="num">Stars</th><th class="num">Level</th><th>Most missed step</th></tr></thead>
+          <tbody>${rows.join('')}</tbody></table></div></section>`);
+    }
+    render(`
+      <div class="screen">
+        <div class="topbar">
+          <button class="icon-btn" id="back" aria-label="Back to the parent page">←</button>
+          <div class="hello">${avatarHtml(k.avatar, 'sm')}<h1>${esc(k.display_name)}’s progress</h1></div>
+        </div>
+        <section class="panel">
+          <h2>Last 7 days</h2>
+          <div class="stat-row">
+            <div class="stat"><b>${wk.problems}</b><span>problems</span></div>
+            <div class="stat"><b>★ ${wk.stars}</b><span>stars</span></div>
+            <div class="stat"><b>${wk.minutes}</b><span>minutes</span></div>
+            <div class="stat"><b>🔥 ${st.days}</b><span>streak days</span></div>
+            <div class="stat"><b>${book.count}</b><span>stickers</span></div>
+          </div>
+          <p class="muted small">Progress on this device only. To see both devices together, restore the other device’s backup here.</p>
+        </section>
+        ${bands.join('') || '<p class="muted">No problems played yet.</p>'}
+      </div>`);
+    $('#back').onclick = () => MG.app.go('parent');
+  }
+
   // ---------------- Add or edit a kid ----------------
   async function kidForm({ kidId }) {
     const kids = await MG.storage.listKids();
@@ -373,7 +496,7 @@ MG.screens = (() => {
     const k = existing || {
       display_name: '',
       avatar: (MG.avatars.LIST.find((a) => !usedAvatars.has(a.id)) || MG.avatars.LIST[0]).id,
-      settings: { read_aloud: true, timer: false },
+      settings: { read_aloud: true, sound: true, timer: false },
     };
 
     const avatarOpts = MG.avatars.LIST.map((a) => `
@@ -398,6 +521,7 @@ MG.screens = (() => {
           <div class="field">
             <span class="label">Settings</span>
             <label class="toggle"><input type="checkbox" id="read-aloud" ${k.settings?.read_aloud ? 'checked' : ''}> Read questions aloud</label>
+            <label class="toggle"><input type="checkbox" id="sound" ${k.settings?.sound === false ? '' : 'checked'}> Sound effects (button clicks, dings, fanfares)</label>
             <label class="toggle"><input type="checkbox" id="timer" ${k.settings?.timer ? 'checked' : ''}> Show a gentle timer in solve mode</label>
           </div>
           <div class="actions">
@@ -431,6 +555,7 @@ MG.screens = (() => {
         settings: {
           ...(existing?.settings || {}),
           read_aloud: $('#read-aloud').checked,
+          sound: $('#sound').checked,
           timer: $('#timer').checked,
         },
       };
@@ -455,5 +580,5 @@ MG.screens = (() => {
     }
   }
 
-  return { who, grade, kid, parent, kidForm };
+  return { who, grade, kid, stickers, parent, progress, kidForm };
 })();

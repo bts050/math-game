@@ -6,9 +6,13 @@
 //   unlock()   a bigger fanfare when Quick solve opens
 //   tap()      a soft click for every button (added below for the whole page)
 // Browsers only allow sound after a tap, which is always true here.
+// Each kid can turn sounds off (kid.settings.sound, on unless set to false);
+// screens call forKid() with the kid playing, or null on shared screens.
 
 MG.sound = (() => {
   let ctx = null;
+  let muted = false;
+  const forKid = (kid) => { muted = !!kid && kid.settings?.sound === false; };
 
   function audio() {
     try {
@@ -40,6 +44,7 @@ MG.sound = (() => {
   }
 
   function play(notes) {
+    if (muted) return false;
     const ac = audio();
     if (!ac) return false;
     try {
@@ -76,5 +81,5 @@ MG.sound = (() => {
     }, { passive: true });
   }
 
-  return { right, wrong, perfect, unlock, tap };
+  return { right, wrong, perfect, unlock, tap, forKid, isMuted: () => muted };
 })();
