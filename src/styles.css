@@ -1004,6 +1004,7 @@ body.scratch-open { overflow: hidden; }
   .sitting-stars { padding: 6px 10px; font-size: 1rem; }
   .skill .s-name { font-size: 1rem; }
   .actions .btn { flex: 1 1 100%; }
+  .done .actions #next { order: -1; } /* Next problem on top when the buttons stack */
 }
 
 @media (max-width: 360px) {
