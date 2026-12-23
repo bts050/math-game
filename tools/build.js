@@ -32,6 +32,7 @@ const SCRIPTS = [
   'js/ui.js',
   'js/sound.js',
   'js/glossary.js',
+  'js/scratch.js',
   'js/pwa.js',
   'js/screens.js',
   'js/play.js',

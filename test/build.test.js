@@ -37,6 +37,11 @@ test('all paths are relative, so the /math-game/ subpath works', () => {
   assert.doesNotMatch(sw, /['"]\/[a-z]/i, 'sw.js uses only ./ paths');
 });
 
+test('the scratch pad ships in the page, after the play screen it serves', () => {
+  assert.ok(html.includes('MG.scratch = '));
+  assert.ok(html.indexOf('MG.scratch = ') < html.indexOf('MG.play'), 'scratch.js comes before play.js');
+});
+
 test('the version is stamped into the page and the service worker', () => {
   assert.match(version, /^[0-9a-f]{10}$/);
   assert.ok(html.includes(`'${version}'`));
