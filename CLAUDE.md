@@ -32,7 +32,7 @@ src/
     rewards.js          sticker book (a sticker every 25 stars), daily streak, the last 7 days (pure, tested in Node)
     variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
-    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards
+    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
     templates/          one problem template per skill (pure, tested in Node)
       shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
