@@ -68,3 +68,12 @@ test('most-missed learn step, with right-side steps counted as one', () => {
   assert.deepStrictEqual({ ...m }, { id: 'whole', misses: 3, attempts: 2 });
   assert.strictEqual(P.mostMissed([a([s('x')])]), null);
 });
+
+test('stickers already earned never change: the first ones stay in place', () => {
+  const first = ['Unicorn', 'Rocket', 'Rainbow', 'Dinosaur', 'Donut', 'Octopus', 'Football', 'Guitar', 'Butterfly', 'Pizza'];
+  assert.strictEqual(R.FIXED, first.length);
+  assert.deepStrictEqual(R.STICKERS.slice(0, R.FIXED).map((s) => s.name).join(','), first.join(','));
+  assert.ok(R.STICKERS.some((s) => s.name === 'Rhino') && R.STICKERS.filter((s) => /Puppy|Dog|Poodle/.test(s.name)).length >= 3, 'dogs and a rhino');
+  assert.strictEqual(new Set(R.STICKERS.map((s) => s.emoji)).size, R.STICKERS.length, 'pictures distinct');
+  assert.ok(R.STICKERS.every((s) => !s.emoji.includes('\u200d')), 'no joined emoji');
+});

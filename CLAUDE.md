@@ -25,7 +25,7 @@ src/
   js/                   plain scripts sharing one global namespace, MG, joined in this order:
     util.js             creates MG; uuid, dates, escapeHtml
     skills.js           grade bands and the 18-skill catalogue (curriculum + chapters per skill)
-    avatars.js          avatar list (emoji)
+    avatars.js          avatar list (emoji from Unicode 12 or older, no joined emoji, so they show on Android and Windows; new ones at the end)
     storage.js          IndexedDB: stores, kids, sessions, backup export, merge writes
     backup.js           backup file format, validation, combine rules (pure, tested in Node)
     progress.js         stars, tier moves, solve-mode unlock, mastery, most-missed step (pure, tested in Node)
@@ -85,7 +85,7 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 - **Quick solve:** no question screen; one answer, two tries, with the same popups. Wrong twice replays the learn-mode steps for that exact problem, then a new problem. Unlocks after 3 three-star learn problems on that skill; a gold badge pops up with its own fanfare when it does.
 - **Story names:** every template takes its names from `MG.tpl.names(n)` in `shared.js`. Stories never use he/she/his/her, so any name fits any story (`test/names.test.js` checks).
 - **No repeats:** `variety.js` rejects a new problem that is the same as, or has the same numbers as, one of the kid's last 40 on that skill (read back from saved attempts, so it holds across sittings), and the same story frame as the last 4. Word-problem templates name their story frame in `data.frame`. A new story frame goes at the end of its list (frame ids are list positions).
-- **Stickers and streak** (`rewards.js`): worked out from saved attempts, never stored. Every 25 stars (all skills, both grades) earns the next sticker in `STICKERS` (add new ones only at the end). A day with at least 5 finished problems counts toward the streak; missed days pause it and never reset it. The kid home shows both; finishing a problem can pop up "Quick solve unlocked!", "New sticker!" and "N-day streak!" badges, one after another.
+- **Stickers and streak** (`rewards.js`): worked out from saved attempts, never stored. Every 25 stars (all skills, both grades) earns the next sticker in `STICKERS` (76 of them; the first 10 are locked by a test because kids had earned them when the list grew; add new ones only at the end). A day with at least 5 finished problems counts toward the streak; missed days pause it and never reset it. The kid home shows both; finishing a problem can pop up "Quick solve unlocked!", "New sticker!" and "N-day streak!" badges, one after another.
 - **Sound switch:** each kid has `settings.sound` (on unless false), set on the add/edit player form; screens call `MG.sound.forKid(kid)` (or `null` on shared screens, which keep sound on).
 - **Parent page → Progress** (per kid): the last 7 days (problems, stars, minutes, streak, stickers) and, per ready skill, status (not started, learning, Quick solve open, mastered: 8 of the last 10 Quick solves right first try at the top level), stars, level and the learn step missed most (`STEP_NAMES` in `screens.js` names the step ids).
 - **Stars, tiers, unlocks:** all in `progress.js` (rules at its top). Tier moves happen inside a sitting; `next_tier` on the last attempt is where the kid starts next time.

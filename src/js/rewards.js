@@ -13,15 +13,26 @@ MG.rewards = (() => {
   const STARS_PER_STICKER = 25;
   const DAY_GOAL = 5;
 
+  // The first FIXED stickers are what the kids had earned when the list grew
+  // (2026-12-23); they must never move. From here on, add new ones at the end.
+  const FIXED = 10;
   const STICKERS = [
     ['🦄', 'Unicorn'], ['🚀', 'Rocket'], ['🌈', 'Rainbow'], ['🦖', 'Dinosaur'], ['🍩', 'Donut'],
     ['🐙', 'Octopus'], ['⚽', 'Football'], ['🎸', 'Guitar'], ['🦋', 'Butterfly'], ['🍕', 'Pizza'],
-    ['🐳', 'Whale'], ['🏰', 'Castle'], ['🌻', 'Sunflower'], ['🦁', 'Lion'], ['🎨', 'Paint set'],
-    ['🛸', 'Flying saucer'], ['🐧', 'Penguin'], ['🍦', 'Ice cream'], ['🦜', 'Parrot'], ['🎡', 'Ferris wheel'],
-    ['🐢', 'Turtle'], ['🌋', 'Volcano'], ['🧁', 'Cupcake'], ['🦊', 'Fox'], ['🏆', 'Trophy'],
-    ['🐉', 'Dragon'], ['🎈', 'Balloon'], ['🦒', 'Giraffe'], ['🍉', 'Watermelon'], ['🪐', 'Planet'],
-    ['🐬', 'Dolphin'], ['🎢', 'Roller coaster'], ['🦉', 'Owl'], ['🌵', 'Cactus'], ['🐝', 'Bee'],
-    ['🦩', 'Flamingo'], ['⛵', 'Sailboat'], ['🐼', 'Panda'], ['🌟', 'Star'], ['👑', 'Crown'],
+    ['🐶', 'Puppy'], ['🦏', 'Rhino'], ['🐳', 'Whale'], ['🐩', 'Poodle'], ['🏰', 'Castle'],
+    ['🦥', 'Sloth'], ['🌻', 'Sunflower'], ['🐕', 'Dog'], ['🦁', 'Lion'], ['🦦', 'Otter'],
+    ['🎨', 'Paint set'], ['🦮', 'Guide dog'], ['🛸', 'Flying saucer'], ['🐘', 'Elephant'], ['🐧', 'Penguin'],
+    ['🦴', 'Bone'], ['🍦', 'Ice cream'], ['🦛', 'Hippo'], ['🦜', 'Parrot'], ['🐾', 'Paw prints'],
+    ['🎡', 'Ferris wheel'], ['🦔', 'Hedgehog'], ['🐢', 'Turtle'], ['🐰', 'Bunny'], ['🌋', 'Volcano'],
+    ['🐱', 'Kitten'], ['🧁', 'Cupcake'], ['🦈', 'Shark'], ['🦊', 'Fox'], ['🦓', 'Zebra'],
+    ['🏆', 'Trophy'], ['🐨', 'Koala'], ['🐉', 'Dragon'], ['🦘', 'Kangaroo'], ['🎈', 'Balloon'],
+    ['🦙', 'Llama'], ['🦒', 'Giraffe'], ['🐹', 'Hamster'], ['🍉', 'Watermelon'], ['🦀', 'Crab'],
+    ['🪐', 'Planet'], ['🐞', 'Ladybug'], ['🐬', 'Dolphin'], ['🧸', 'Teddy bear'], ['🎢', 'Roller coaster'],
+    ['🤖', 'Robot'], ['🦉', 'Owl'], ['👽', 'Alien'], ['🌵', 'Cactus'], ['🎮', 'Game controller'],
+    ['🐝', 'Bee'], ['🛹', 'Skateboard'], ['🦩', 'Flamingo'], ['🏀', 'Basketball'], ['⛵', 'Sailboat'],
+    ['🚂', 'Train'], ['🐼', 'Panda'], ['🚒', 'Fire engine'], ['🌟', 'Star'], ['🍓', 'Strawberry'],
+    ['👑', 'Crown'], ['🍪', 'Cookie'], ['🦕', 'Long-neck dinosaur'], ['🌙', 'Moon'], ['🐯', 'Tiger'],
+    ['🐸', 'Frog'],
   ].map(([emoji, name]) => ({ emoji, name }));
 
   const totalStars = (attempts) => attempts.reduce((n, a) => n + (a.stars || 0), 0);
@@ -77,5 +88,5 @@ MG.rewards = (() => {
     };
   }
 
-  return { STARS_PER_STICKER, DAY_GOAL, STICKERS, totalStars, stickers, newSticker, dayKey, streak, week };
+  return { STARS_PER_STICKER, DAY_GOAL, STICKERS, FIXED, totalStars, stickers, newSticker, dayKey, streak, week };
 })();
