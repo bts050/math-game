@@ -34,7 +34,7 @@ src/
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
     pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards
     templates/          one problem template per skill (pure, tested in Node)
-      shared.js         the problem format (read its header before writing a template)
+      shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
       g1_missing.js     Missing numbers and + or −
       g5_units.js       Units method (bar model, then the book's "5 units → …, 1 unit → …" scaffold)
@@ -54,7 +54,7 @@ tools/
   build.js              src/ + public/ → dist/ (one self-contained index.html + companions)
   serve.js              local test server at http://localhost:8080/math-game/
 test/                   node:test tests: backup rules, build output, skill catalogue, progress math,
-                        math words, question pictures, no repeats, fraction word problems, stickers and streaks, the bar engine, and thousands of generated problems per skill and tier
+                        math words, question pictures, no repeats, story names, fraction word problems, stickers and streaks, the bar engine, and thousands of generated problems per skill and tier
 .github/workflows/
   ci.yml                build + tests on every pull request
   pages.yml             build + tests + publish dist/ to GitHub Pages on every merge to main
@@ -83,6 +83,7 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 - **Kid flow:** Who's playing → Which grade? → skill map → a skill → **Learn the steps** (process mode) or **Quick solve** (solve mode) → problems one after another. Every kid screen has a **Players** button that goes straight back to Who's playing.
 - **Learn the steps:** each problem opens on a question screen: the question large, a picture of it (`problem.picture`, drawn by `pictures.js`, the unknown always a "?") and a **Start the steps** button. Then the template's steps, one at a time, each labelled "Step 2 of 4" with a dot per step; the kid can't move on until the step is right. First wrong try (or the Help button) shows the step's nudge; a second wrong try on the same step shows the step (the right choice glows, or the answer appears faintly) and the kid copies it. Never shows the answer on the first miss. Every check opens a popup ("Yes!" or "Not quite." with the nudge) that the kid taps to clear (Enter, Space or Escape on a laptop); after a right answer the next step comes once the popup is cleared. Sounds: a ding for right, a soft tone for wrong, a fanfare and star burst for 3 stars.
 - **Quick solve:** no question screen; one answer, two tries, with the same popups. Wrong twice replays the learn-mode steps for that exact problem, then a new problem. Unlocks after 3 three-star learn problems on that skill; a gold badge pops up with its own fanfare when it does.
+- **Story names:** every template takes its names from `MG.tpl.names(n)` in `shared.js`. Stories never use he/she/his/her, so any name fits any story (`test/names.test.js` checks).
 - **No repeats:** `variety.js` rejects a new problem that is the same as, or has the same numbers as, one of the kid's last 40 on that skill (read back from saved attempts, so it holds across sittings), and the same story frame as the last 4. Word-problem templates name their story frame in `data.frame`. A new story frame goes at the end of its list (frame ids are list positions).
 - **Stickers and streak** (`rewards.js`): worked out from saved attempts, never stored. Every 25 stars (all skills, both grades) earns the next sticker in `STICKERS` (add new ones only at the end). A day with at least 5 finished problems counts toward the streak; missed days pause it and never reset it. The kid home shows both; finishing a problem can pop up "Quick solve unlocked!", "New sticker!" and "N-day streak!" badges, one after another.
 - **Sound switch:** each kid has `settings.sound` (on unless false), set on the add/edit player form; screens call `MG.sound.forKid(kid)` (or `null` on shared screens, which keep sound on).

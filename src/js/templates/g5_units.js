@@ -18,7 +18,6 @@
   const VERSION = 1;
   const DIGITS = 4;
 
-  const NAMES = ['Ali', 'Bella', 'Chen', 'Dev', 'Emma', 'Farah', 'Gabe', 'Hana', 'Ivan', 'Jia', 'Kofi', 'Lena', 'Mateo', 'Nora', 'Omar', 'Priya', 'Ravi', 'Sofia', 'Tomas', 'Yuki'];
   const THINGS = ['stamps', 'stickers', 'marbles', 'beads', 'cards', 'shells', 'coins', 'books', 'pencils', 'postcards', 'badges', 'keychains'];
   const ITEMS = [
     ['suitcase', 'suitcases', 'carry-on bag', 'carry-on bags', '🧳', '👜'],
@@ -35,7 +34,7 @@
   const peopleCards = (rows, lines) => rows.map((r, i) => ({ emoji: PEOPLE[i % PEOPLE.length], name: r.name, line: lines[i] || '', ask: !!r.ask }));
   const TIMES = { 2: 'twice', 3: '3 times', 4: '4 times', 5: '5 times', 6: '6 times' };
 
-  const names = (n, rng) => shuffle(NAMES, rng).slice(0, n);
+  const names = MG.tpl.names;
   const unitsWord = (n) => (n === 1 ? 'unit' : 'units');
 
   // The book's scaffold, shared by every tier. `rows` are the target bar rows,

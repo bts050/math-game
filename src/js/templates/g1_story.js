@@ -12,7 +12,6 @@
   const { MINUS, randInt, pick, shuffle, signChoice, distractor } = MG.tpl;
   const VERSION = 1;
 
-  const NAMES = ['Ana', 'Ben', 'Chen', 'Dev', 'Ella', 'Finn', 'Gia', 'Hana', 'Ivy', 'Jay', 'Kona', 'Lia', 'Max', 'Nia', 'Omar', 'Priya', 'Raj', 'Sofia', 'Tom', 'Zoe'];
 
   // type: together (whole missing), away (part missing), rest (part missing),
   //       startAway (whole missing: had some, gave some, has c left),
@@ -75,9 +74,7 @@
     const type = pick(TYPES_BY_TIER[tier], rng);
     const frame = pick(FRAMES[type], rng);
     const frameId = `${type}:${FRAMES[type].indexOf(frame)}`; // for variety.js
-    const n = pick(NAMES, rng);
-    let m = pick(NAMES, rng);
-    while (m === n) m = pick(NAMES, rng);
+    const [n, m] = MG.tpl.names(2, rng);
 
     // whole and two parts, all different, each part at least 1 (3 at tier 3)
     const [minWhole, maxWhole, minPart] = tier === 3 ? [21, 80, 3] : [6, 20, 1];
