@@ -224,7 +224,7 @@
 
     $('#back').onclick = () => MG.app.go('skill', { kidId: P.kid.id, band: P.band, skillId: P.skillId });
     $('#speak').onclick = () => MG.ui.speak(P.problem.speak);
-    $('#scratch').onclick = () => MG.scratch.open(problemHtml, () => { if (P) draw(); });
+    $('#scratch').onclick = () => MG.scratch.open({ problem: problemHtml, step: padStepHtml() }, () => { if (P) draw(); });
     $$('[data-term]').forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation();
@@ -235,6 +235,23 @@
     wireStep();
     wirePop();
     introNewWords();
+  }
+
+  // The step a learn-mode kid is on, for the top of the scratch pad: its label,
+  // prompt, the equation as filled so far, and the nudge if it is showing.
+  // null where there is no step to show (question screen, Quick solve, the end).
+  function padStepHtml() {
+    if (P.mode !== 'process' || P.phase !== 'step') return null;
+    const st = currentStep();
+    let eq = '';
+    if (st.kind === 'number') eq = eqHtml(st.eq, { fills: [P.typed] });
+    else if (st.kind === 'tiles') eq = eqHtml(st.eq, { fills: P.fills });
+    const nudge = P.level >= 1 && st.nudge ? `<p class="scratch-nudge">💡 ${frac(esc(st.nudge))}</p>` : '';
+    return `
+      <div class="scratch-step-label">Step ${P.stepIndex + 1} of ${P.problem.steps.length}</div>
+      <p class="question">${frac(esc(st.prompt))}</p>
+      ${eq ? `<div class="scratch-eq">${eq}</div>` : ''}
+      ${nudge}`;
   }
 
   // The question screen: the picture of the problem and a Start button.
