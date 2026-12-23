@@ -24,13 +24,14 @@ src/
   styles.css            all styles (tablet layout first, phone in @media (max-width: 600px))
   js/                   plain scripts sharing one global namespace, MG, joined in this order:
     util.js             creates MG; uuid, dates, escapeHtml
-    skills.js           grade bands and the 18-skill catalogue (curriculum + chapters per skill)
+    skills.js           grade bands and the 19-skill catalogue (curriculum + chapters per skill)
     avatars.js          avatar list (emoji from Unicode 12 or older, no joined emoji, so they show on Android and Windows; new ones at the end)
     storage.js          IndexedDB: stores, kids, sessions, backup export, merge writes
     backup.js           backup file format, validation, combine rules (pure, tested in Node)
     progress.js         stars, tier moves, solve-mode unlock, mastery, most-missed step (pure, tested in Node)
     rewards.js          sticker book (a sticker every 25 stars), daily streak, the last 7 days (pure, tested in Node)
     variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
+    longdiv.js          draws a long division as written on paper (divisor, dividend, quotient on top, the working underneath) from plain data
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
     pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
     templates/          one problem template per skill (pure, tested in Node)
@@ -40,6 +41,7 @@ src/
       g1_compare.js     Comparing with bars (who has more, pick the bar model, how many more/fewer, find the bigger or smaller number)
       g5_units.js       Units method (bar model, then the book's "5 units → …, 1 unit → …" scaffold)
       g5_fractions.js   Fraction word problems (draw the units, re-split only the rest, find 1 part; forward and backward; scoops)
+      g5_longdiv.js     Long division by a 2-digit number (where to start, then divide, multiply, subtract, bring down; quotient and remainder)
     ui.js               render, toast, confirm dialog, banner, read-aloud, the Players button
     sound.js            sound effects made with Web Audio (no sound files): right, wrong, perfect-score fanfare, Quick solve unlock, a click on every button
     glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, bar model, unit, the rest)
@@ -76,7 +78,7 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 
 **Grade 1 (`g1`, Dimensions Math 1A and 1B), in unlock order:** Story to equation (priority) · Missing numbers and + or − (priority) · Number bonds · Add: count on and make 10 · Subtract: count back and from 10 · Comparing with bars · Tens and ones · Add and subtract within 100.
 
-**Grade 5 (`g5`, Dimensions Math 5A and 5B):** Multiply and divide by tens · Mental math by compensation · Units method · Add and subtract mixed numbers · Multiply fractions · Fraction word problems (priority) · Decimals · Ratio · Rate · Percentage.
+**Grade 5 (`g5`, Dimensions Math 5A and 5B):** Multiply and divide by tens · Long division (5A ch. 3, added for problems like 854 ÷ 18) · Mental math by compensation · Units method · Add and subtract mixed numbers · Multiply fractions · Fraction word problems (priority) · Decimals · Ratio · Rate · Percentage.
 
 "Priority" skills target mistakes seen again and again in the kids' workbooks: setting up the equation from a story (grade 1) and fraction-of-the-remainder problems (grade 5). Each skill has 3 tiers. Process mode teaches the method one checked step at a time; solve mode unlocks after 3 three-star process runs. Later: grade 1 grouping/sharing and fractions (v1.1); grade 5 measurement, volume, geometry, graphs (v2); grade 3 band (v2); grades 6–8 wait for the new curriculum.
 
@@ -89,11 +91,12 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 - **Story names:** every template takes its names from `MG.tpl.names(n)` in `shared.js`. Stories never use he/she/his/her, so any name fits any story (`test/names.test.js` checks).
 - **No repeats:** `variety.js` rejects a new problem that is the same as, or has the same numbers as, one of the kid's last 40 on that skill (read back from saved attempts, so it holds across sittings), and the same story frame as the last 4. Word-problem templates name their story frame in `data.frame`. A new story frame goes at the end of its list (frame ids are list positions).
 - **Stickers and streak** (`rewards.js`): worked out from saved attempts, never stored. Every 25 stars (all skills, both grades) earns a sticker (76 in `STICKERS`, dogs and rhino first). The sticker earned is recorded on that attempt (`sticker`, its name); attempts from before 2026-12-23 have no `sticker` field and count through the old order (`FIRST_ORDER`), so a sticker once earned never changes, after restores too. New stickers can go anywhere in `STICKERS`; never rename one or change `FIRST_ORDER`. A day with at least 5 finished problems counts toward the streak; missed days pause it and never reset it. The kid home shows both; finishing a problem can pop up "Quick solve unlocked!", "New sticker!" and "N-day streak!" badges, one after another.
-- **Scratch pad:** a ✏️ Scratch pad button sits in the bottom corner of every play screen (both modes, question screen too). It opens squared paper. At the top is the learn step the kid is on (its label, prompt, equation as filled so far, and the nudge if showing), with a button to switch to the whole problem; where there is no step (question screen, Quick solve, the end) it shows the problem. Tools: pencil and two pens, eraser, undo, clear (undo brings it back). The writing stays while the pad is closed and reopened and is wiped for each new problem; it is never saved. Once a stylus touches the paper, finger touches are ignored (a resting hand). Keys typed while it is open do not reach the answer; Escape closes it.
+- **Scratch pad:** a ✏️ Scratch pad button sits in the bottom corner of every play screen (both modes, question screen too); on a phone it sits in the question card under 🔊 instead, so it never covers the keypad. It opens squared paper. At the top is the learn step the kid is on (its label, prompt, equation as filled so far, and the nudge if showing), with a button to switch to the whole problem; where there is no step (question screen, Quick solve, the end) it shows the problem. Tools: pencil and two pens, eraser, undo, clear (undo brings it back). The writing stays while the pad is closed and reopened and is wiped for each new problem; it is never saved. Once a stylus touches the paper, finger touches are ignored (a resting hand). Keys typed while it is open do not reach the answer; Escape closes it.
 - **Sound switch:** each kid has `settings.sound` (on unless false), set on the add/edit player form; screens call `MG.sound.forKid(kid)` (or `null` on shared screens, which keep sound on).
 - **Parent page → Progress** (per kid): the last 7 days (problems, stars, minutes, streak, stickers) and, per ready skill, status (not started, learning, Quick solve open, mastered: 8 of the last 10 Quick solves right first try at the top level), stars, level and the learn step missed most (`STEP_NAMES` in `screens.js` names the step ids).
 - **Stars, tiers, unlocks:** all in `progress.js` (rules at its top). Tier moves happen inside a sitting; `next_tier` on the last attempt is where the kid starts next time.
 - **Fractions** are written "5/9" in template data; `MG.util.fractions` draws them stacked in stories, prompts, popups, equations and pictures, and templates read them aloud as words ("5 ninths").
+- **Long division:** the work area is one drawing (`work.ld`, drawn by `longdiv.js`) that each step replaces, starting from `problem.startWork` (the bare layout). Its words (divisor, quotient, remainder) are glossary words. Quick solve picks the answer from four ("47 R 8" and three slips).
 - Templates only produce data; `play.js` draws any template. Step kinds: `choice` (buttons, number bonds or bar models), `tiles` (tap numbers into equation boxes), `number` (on-screen keypad; typing digits and Enter also work on a laptop; `maxDigits` allows longer answers), `bars` (build a bar model by tapping + and − for units, and for extra pieces when the problem has them; Help twice shows the model faintly to copy).
 - **Math words:** words from `glossary.js` in step prompts and hints get a dotted underline; tapping one opens a card with a picture, a one-line meaning and 🔊. The first time a kid meets a word in a learn step the card opens by itself as "New word!" (once per kid per device, kept in meta `seen_terms:<kid id>`). Quick solve never opens it by itself.
 

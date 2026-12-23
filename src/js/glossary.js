@@ -156,6 +156,55 @@ MG.glossary = (() => {
       { label: 'A bar: one unit taken, the other three units are the rest' }),
   });
 
+  // ---------- long division: 854 ÷ 18 = 47 R 8, with one part ringed ----------
+  function ldPicture(hl) {
+    const x0 = 120; // left edge of the dividend; columns are 30 wide
+    const col = (c) => x0 + 15 + c * 30;
+    const t = (c, y, v, cls = '') => `<text x="${col(c)}" y="${y}" text-anchor="middle" class="num ${cls}">${v}</text>`;
+    const ring = { divisor: [52, 58, 60, 36], quotient: [col(1) - 17, 8, 64, 36], remainder: [col(2) - 17, 208, 34, 36] }[hl];
+    return `
+      <svg class="term-svg" viewBox="0 0 300 250" role="img" aria-label="854 divided by 18 is 47, remainder 8">
+        <rect x="${ring[0]}" y="${ring[1]}" width="${ring[2]}" height="${ring[3]}" rx="10" class="hl"></rect>
+        ${t(1, 34, 4)}${t(2, 34, 7)}
+        <text x="104" y="84" text-anchor="end" class="num">18</text>
+        <path d="M${x0} 52 q10 20 0 40 M${x0} 52 H${x0 + 92}"></path>
+        ${t(0, 84, 8)}${t(1, 84, 5)}${t(2, 84, 4)}
+        <text x="${col(0) - 22}" y="114" text-anchor="middle" class="num">−</text>${t(0, 114, 7)}${t(1, 114, 2)}
+        <line x1="${x0}" y1="122" x2="${x0 + 62}" y2="122"></line>
+        ${t(0, 148, 1)}${t(1, 148, 3)}${t(2, 148, 4)}
+        <text x="${col(0) - 22}" y="178" text-anchor="middle" class="num">−</text>${t(0, 178, 1)}${t(1, 178, 2)}${t(2, 178, 6)}
+        <line x1="${x0}" y1="186" x2="${x0 + 92}" y2="186"></line>
+        ${t(2, 234, 8)}
+      </svg>`;
+  }
+  add({
+    id: 'divisor',
+    word: 'divisor',
+    match: 'divisors?',
+    intro: true,
+    def: 'The divisor is the number you divide by. In 854 ÷ 18, the divisor is 18.',
+    say: 'The divisor is the number you divide by. In 854 divided by 18, the divisor is 18.',
+    picture: () => ldPicture('divisor'),
+  });
+  add({
+    id: 'quotient',
+    word: 'quotient',
+    match: 'quotients?',
+    intro: true,
+    def: 'The quotient is the answer to a division. It is written on top. 854 ÷ 18 = 47 R 8, so the quotient is 47.',
+    say: 'The quotient is the answer to a division. It is written on top. 854 divided by 18 is 47, remainder 8, so the quotient is 47.',
+    picture: () => ldPicture('quotient'),
+  });
+  add({
+    id: 'remainder',
+    word: 'remainder',
+    match: 'remainders?',
+    intro: true,
+    def: 'The remainder is what is left over at the end. It is always less than the divisor. 854 ÷ 18 = 47 R 8: the remainder is 8.',
+    say: 'The remainder is what is left over at the end. It is always less than the divisor. 854 divided by 18 is 47, remainder 8, so the remainder is 8.',
+    picture: () => ldPicture('remainder'),
+  });
+
   // ---------- the card (browser only) ----------
 
   let openNow = false;

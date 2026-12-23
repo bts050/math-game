@@ -17,6 +17,7 @@
 //             one card per person or item, with what the story says about it.
 //   compare   { rows: [{ cap, n, emoji }], diff }  two rows lined up one to one
 //             (n null is the unknown); diff 'more'/'fewer' marks the extras as "?".
+//   longdiv   { layout }  a long division as written on paper (longdiv.js)
 
 MG.pictures = (() => {
   const esc = (s) => MG.util.fractions(MG.util.escapeHtml(s)); // "5/9" drawn stacked
@@ -117,6 +118,7 @@ MG.pictures = (() => {
     if (p.kind === 'counters') return countersHtml(p);
     if (p.kind === 'cards') return cardsHtml(p);
     if (p.kind === 'compare') return compareHtml(p);
+    if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }
 

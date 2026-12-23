@@ -162,7 +162,7 @@
       picked: null, // the choice the kid tapped, while its popup shows
       stepIndex: 0,
       log: (P.mode === 'process' ? problem.steps : [problem.solve]).map((s) => ({ id: s.id, wrong: 0, nudges: 0, shown: false })),
-      work: [],
+      work: problem.startWork ? [problem.startWork] : [], // long division starts with the layout drawn
       level: 0, // help level on the current step: 0 none, 1 nudge, 2 shown
       fills: [],
       typed: '',
@@ -180,6 +180,14 @@
     // Read first, so a new-word card opening in draw() is read after the problem.
     if (P.kid.settings?.read_aloud) MG.ui.speak(problem.speak);
     draw();
+  }
+
+  // A finished step's work joins the work area. A long division is one
+  // drawing that grows, so each stage replaces the one before.
+  function addWork(w) {
+    const last = P.work[P.work.length - 1];
+    if (w.ld && last && last.ld) P.work[P.work.length - 1] = w;
+    else P.work.push(w);
   }
 
   const currentStep = () => (P.mode === 'process' ? P.problem.steps[P.stepIndex] : P.problem.solve);
@@ -210,13 +218,14 @@
         <section class="problem-card ${intro ? 'intro' : ''}">
           ${problemHtml}
           <button class="icon-btn speak" id="speak" aria-label="Read aloud">🔊</button>
+          <button class="icon-btn scratch-card ${MG.scratch.hasWriting() ? 'used' : ''}" data-scratch aria-label="Scratch pad: write to work it out">✏️</button>
         </section>
         ${intro ? introHtml() : `
         <section class="work" ${P.work.length ? '' : 'hidden'}>
-          ${P.work.map((w) => `<div class="work-item ${w.bars ? 'wide' : ''}">${w.bond ? bondSvg(w.bond, { small: true }) : w.bars ? MG.bars.svg(w.bars, { small: true }) : eqHtml(w.eq)}</div>`).join('')}
+          ${P.work.map((w) => `<div class="work-item ${w.bars || w.ld ? 'wide' : ''}">${w.bond ? bondSvg(w.bond, { small: true }) : w.bars ? MG.bars.svg(w.bars, { small: true }) : w.ld ? MG.longdiv.html(w.ld) : eqHtml(w.eq)}</div>`).join('')}
         </section>
         <section class="step" id="step">${P.phase === 'done' ? doneHtml() : P.phase === 'replay' ? replayHtml() : stepHtml()}</section>`}
-        <button class="scratch-fab ${MG.scratch.hasWriting() ? 'used' : ''}" id="scratch" aria-label="Scratch pad: write to work it out">
+        <button class="scratch-fab ${MG.scratch.hasWriting() ? 'used' : ''}" id="scratch" data-scratch aria-label="Scratch pad: write to work it out">
           <span aria-hidden="true">✏️</span><span class="lbl">Scratch pad</span>
         </button>
         ${popHtml()}
@@ -224,7 +233,7 @@
 
     $('#back').onclick = () => MG.app.go('skill', { kidId: P.kid.id, band: P.band, skillId: P.skillId });
     $('#speak').onclick = () => MG.ui.speak(P.problem.speak);
-    $('#scratch').onclick = () => MG.scratch.open({ problem: problemHtml, step: padStepHtml() }, () => { if (P) draw(); });
+    $$('[data-scratch]').forEach((b) => { b.onclick = () => MG.scratch.open({ problem: problemHtml, step: padStepHtml() }, () => { if (P) draw(); }); });
     $$('[data-term]').forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation();
@@ -505,7 +514,7 @@
       rn.focus();
       rn.onclick = () => {
         const st = P.problem.steps[P.replayIndex];
-        if (st.work) P.work.push(st.work);
+        if (st.work) addWork(st.work);
         if (P.replayIndex < P.problem.steps.length - 1) { P.replayIndex += 1; draw(); }
         else finish(false);
       };
@@ -567,12 +576,12 @@
     const log = P.log[P.stepIndex];
     if (right) {
       if (P.stepIndex === P.problem.steps.length - 1) {
-        if (st.work) P.work.push(st.work);
+        if (st.work) addWork(st.work);
         return finish(true); // the stars screen says it, with its own sound
       }
       // The answer stays on screen under the popup; the next step comes after the tap.
       return showPop('good', MG.util.pick(PRAISE), '', () => {
-        if (st.work) P.work.push(st.work);
+        if (st.work) addWork(st.work);
         P.stepIndex += 1;
         P.bars = null;
         Object.assign(P, { level: 0, fills: [], typed: '' });
@@ -597,7 +606,7 @@
       return showPop('bad', 'Not quite.', 'Let’s look at how to solve it, step by step.', () => {
         P.phase = 'replay';
         P.replayIndex = 0;
-        P.work = [];
+        P.work = P.problem.startWork ? [P.problem.startWork] : [];
         draw();
       });
     }
