@@ -591,7 +591,6 @@
     const moved = MG.progress.moveTier({ tier: P.tier, maxTier: P.maxTier, right: P.right, miss: P.miss }, stars);
     const summaryBefore = MG.progress.skillSummary(await MG.storage.attemptsFor(P.kid.id, P.skillId));
     const allBefore = await MG.storage.getAllByKid('attempts', P.kid.id);
-    const starsBefore = MG.rewards.totalStars(allBefore);
     const streakBefore = MG.rewards.streak(allBefore, MG.rewards.dayKey(MG.util.nowIso()));
 
     const attempt = {
@@ -612,6 +611,9 @@
       template_version: `${P.skillId}@${P.tpl.version}`,
       created_at: MG.util.nowIso(),
     };
+    // The sticker this problem earns is recorded on it, so it never changes.
+    const sticker = MG.rewards.newSticker(allBefore, attempt);
+    attempt.sticker = sticker ? sticker.name : null;
     await MG.storage.saveAttempt(attempt);
 
     let unlockMsg = '';
@@ -631,7 +633,6 @@
     // Badges pop up over the stars, one after another, each with its fanfare.
     const pops = [];
     if (unlockMsg) pops.push(['unlock', 'Quick solve unlocked!', 'Three perfect games! Now you can play Quick solve on this skill.', '⚡']);
-    const sticker = MG.rewards.newSticker(starsBefore, starsBefore + stars);
     if (sticker) pops.push(['sticker', 'New sticker!', `You earned the ${sticker.name} sticker. It’s in your sticker book.`, sticker.emoji]);
     if (streakBefore.todayCount + 1 === MG.rewards.DAY_GOAL) {
       const days = streakBefore.days + 1;

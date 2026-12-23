@@ -8,22 +8,71 @@ const MG = loadMG(['js/util.js', 'js/progress.js', 'js/rewards.js']);
 const R = MG.rewards;
 const P = MG.progress;
 
-test('a sticker every 25 stars, in list order', () => {
-  assert.strictEqual(R.stickers(0).count, 0);
-  assert.strictEqual(R.stickers(24).toNext, 1);
-  assert.strictEqual(R.stickers(25).count, 1);
-  assert.strictEqual(R.stickers(25).earned[0].name, R.STICKERS[0].name);
-  assert.strictEqual(R.stickers(60).intoNext, 10);
-  const all = R.stickers(R.STARS_PER_STICKER * R.STICKERS.length + 40);
-  assert.strictEqual(all.count, R.STICKERS.length);
+// attempts one minute apart, 3 stars each; old: true leaves out the
+// `sticker` field, like attempts saved before stickers were recorded
+let clock = 0;
+const play = (n, { old = false, stars = 3, sticker } = {}) => Array.from({ length: n }, () => {
+  clock += 1;
+  const a = { id: 'a' + String(clock).padStart(6, '0'), created_at: new Date(Date.UTC(2026, 11, 1) + clock * 60000).toISOString(), stars };
+  if (!old) a.sticker = sticker === undefined ? null : sticker;
+  return a;
+});
+const names = (book) => book.earned.map((x) => x.name).join(',');
+
+test('a sticker every 25 stars; a new kid gets the puppy, then the rhino', () => {
+  assert.strictEqual(R.book([]).count, 0);
+  assert.strictEqual(R.book([]).next.name, 'Puppy');
+  assert.strictEqual(R.book(play(8)).toNext, 1);
+  const b = R.book(play(20));
+  assert.strictEqual(names(b), 'Puppy,Rhino');
+  assert.strictEqual(b.intoNext, 10);
+  assert.strictEqual(b.stars, 60);
+  const all = R.book(play(R.STICKERS.length * 9 + 5));
+  assert.strictEqual(all.count, R.STICKERS.length, 'every sticker can be earned');
   assert.strictEqual(all.next, null);
-  assert.strictEqual(new Set(R.STICKERS.map((s) => s.name)).size, R.STICKERS.length, 'names distinct');
 });
 
-test('a new sticker only when a multiple of 25 is crossed', () => {
-  assert.strictEqual(R.newSticker(22, 24), null);
-  assert.strictEqual(R.newSticker(23, 26).name, R.STICKERS[0].name);
-  assert.strictEqual(R.newSticker(49, 50).name, R.STICKERS[1].name);
+test('stickers earned before the list grew stay exactly as they were, however many', () => {
+  const FIRST = ['Unicorn', 'Rocket', 'Rainbow', 'Dinosaur', 'Donut', 'Octopus', 'Football', 'Guitar', 'Butterfly', 'Pizza', 'Whale', 'Castle', 'Sunflower', 'Lion', 'Paint set'];
+  for (const n of [1, 3, 10, 12, 15]) {
+    const old = play(Math.ceil((25 * n) / 3), { old: true });
+    assert.strictEqual(names(R.book(old)), FIRST.slice(0, n).join(','), n + ' old stickers');
+    // then playing on: the old ones stay, new ones come next, dogs first
+    const b = R.book([...old, ...play(17)]);
+    assert.strictEqual(names(b).split(',').slice(0, n).join(','), FIRST.slice(0, n).join(','));
+    assert.deepStrictEqual(b.earned.slice(n).map((x) => x.name).join(','), 'Puppy,Rhino');
+  }
+});
+
+test('an older backup restored, or attempts merged in later, keeps earned stickers', () => {
+  const old = play(30, { old: true }); // 90 stars: Unicorn, Rocket, Rainbow
+  const later = play(20); // 60 more
+  const both = R.book([...later, ...old]); // order of the list does not matter
+  assert.strictEqual(names(both), 'Unicorn,Rocket,Rainbow,Puppy,Rhino,Poodle');
+  assert.strictEqual(names(R.book(old)), 'Unicorn,Rocket,Rainbow', 'restoring only the old backup');
+});
+
+test('the sticker recorded on an attempt is the one in the book', () => {
+  const before = play(8);
+  const next = play(1)[0];
+  const s = R.newSticker(before, next);
+  assert.strictEqual(s.name, 'Puppy');
+  assert.strictEqual(R.newSticker(play(3), play(1)[0]), null);
+  // a recorded sticker wins, even if it is not next in the list
+  const rec = [...play(8), ...play(1, { sticker: 'Rhino' }), ...play(8), ...play(1)];
+  assert.strictEqual(names(R.book(rec)), 'Rhino,Puppy');
+  // a recorded sticker already in the book (or unknown) falls back to the next free one
+  const dup = [...play(8), ...play(1, { sticker: 'Rhino' }), ...play(8), ...play(1, { sticker: 'Rhino' }), ...play(8), ...play(1, { sticker: 'Nope' })];
+  assert.strictEqual(names(R.book(dup)), 'Rhino,Puppy,Poodle');
+});
+
+test('sticker list: unique names and pictures, dogs and a rhino, no joined emoji', () => {
+  assert.strictEqual(new Set(R.STICKERS.map((x) => x.name)).size, R.STICKERS.length);
+  assert.strictEqual(new Set(R.STICKERS.map((x) => x.emoji)).size, R.STICKERS.length);
+  assert.ok(R.STICKERS.every((x) => !x.emoji.includes('\u200d')));
+  assert.strictEqual(R.FIRST_ORDER.length, 40);
+  assert.ok(R.FIRST_ORDER.every(Boolean), 'every old sticker is still in the list');
+  for (const n of ['Puppy', 'Dog', 'Poodle', 'Guide dog', 'Rhino']) assert.ok(R.STICKERS.some((x) => x.name === n), n);
 });
 
 const at = (day, hour, extra = {}) => ({ created_at: new Date(2026, 11, day, hour, 0, 0).toISOString(), stars: 3, duration_ms: 60000, ...extra });
@@ -67,13 +116,4 @@ test('most-missed learn step, with right-side steps counted as one', () => {
   ]);
   assert.deepStrictEqual({ ...m }, { id: 'whole', misses: 3, attempts: 2 });
   assert.strictEqual(P.mostMissed([a([s('x')])]), null);
-});
-
-test('stickers already earned never change: the first ones stay in place', () => {
-  const first = ['Unicorn', 'Rocket', 'Rainbow', 'Dinosaur', 'Donut', 'Octopus', 'Football', 'Guitar', 'Butterfly', 'Pizza'];
-  assert.strictEqual(R.FIXED, first.length);
-  assert.deepStrictEqual(R.STICKERS.slice(0, R.FIXED).map((s) => s.name).join(','), first.join(','));
-  assert.ok(R.STICKERS.some((s) => s.name === 'Rhino') && R.STICKERS.filter((s) => /Puppy|Dog|Poodle/.test(s.name)).length >= 3, 'dogs and a rhino');
-  assert.strictEqual(new Set(R.STICKERS.map((s) => s.emoji)).size, R.STICKERS.length, 'pictures distinct');
-  assert.ok(R.STICKERS.every((s) => !s.emoji.includes('\u200d')), 'no joined emoji');
 });
