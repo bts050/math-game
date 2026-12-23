@@ -753,6 +753,17 @@ button.reward { cursor: pointer; }
 .pic-ask { font-size: 2rem; font-weight: 900; color: var(--orange); }
 .pic-footer { margin-top: 14px; text-align: center; font-size: 1.3rem; font-weight: 800; }
 .pic-footer .pic-e { font-size: 1.8rem; vertical-align: middle; }
+.pic.compare { display: flex; flex-direction: column; gap: 12px; }
+.cmp-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 3px solid var(--line); border-radius: 18px; background: #fffdf9; }
+.cmp-row.unknown { border-style: dashed; border-color: var(--orange); background: var(--yellow-soft); }
+.cmp-row .pic-cap { flex: 0 0 9rem; margin: 0; text-align: right; }
+.cmp-body { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cmp-line { display: grid; grid-template-columns: repeat(10, 2.3rem); gap: 4px 0; font-size: 1.6rem; line-height: 1.3; }
+.cmp-cell { text-align: center; border-radius: 8px; }
+.cmp-cell.extra { outline: 2px dashed var(--orange); outline-offset: -2px; background: var(--yellow-soft); }
+.cmp-body .pic-count { margin: 0; }
+.cmp-more { align-self: center; font-size: 1.3rem; font-weight: 800; }
+.cmp-more .q { font-size: 2rem; font-weight: 900; color: var(--orange); }
 
 /* the right / not quite popup: covers the screen, a tap clears it */
 .pop-wrap {
@@ -992,6 +1003,9 @@ body.scratch-open { overflow: hidden; }
   .problem-card.intro .eq-big .eq { font-size: 2.3rem; }
   .intro-pic { padding: 12px; }
   .pic-group, .pic-card { flex-basis: 120px; padding: 8px; }
+  .cmp-row { flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 10px; }
+  .cmp-row .pic-cap { flex: none; text-align: left; }
+  .cmp-line { grid-template-columns: repeat(10, 1.7rem); font-size: 1.2rem; }
   .pic-things { font-size: 1.35rem; }
   .tenframe { width: 96px; }
   .pic-op { font-size: 1.8rem; }

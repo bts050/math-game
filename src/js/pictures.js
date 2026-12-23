@@ -15,6 +15,8 @@
 //             (numbers up to 20) and the box as "?".
 //   cards     { cards: [{ emoji, name, line, ask }], footer: { emoji, text } }
 //             one card per person or item, with what the story says about it.
+//   compare   { rows: [{ cap, n, emoji }], diff }  two rows lined up one to one
+//             (n null is the unknown); diff 'more'/'fewer' marks the extras as "?".
 
 MG.pictures = (() => {
   const esc = (s) => MG.util.fractions(MG.util.escapeHtml(s)); // "5/9" drawn stacked
@@ -91,11 +93,30 @@ MG.pictures = (() => {
     </div>`;
   }
 
+  // Two rows of story things lined up one to one, so the extra ones stick out.
+  // diff ('more' or 'fewer', or false): the extras are the unknown. Up to 20 in
+  // a row are drawn one by one, ten to a line; more as "34 × 🍎".
+  function compareHtml(p) {
+    const known = p.rows.filter((r) => r.n !== null).map((r) => r.n);
+    const lined = known.every((n) => n <= 20);
+    const least = Math.min(...known);
+    const rows = p.rows.map((r) => {
+      let body;
+      if (r.n === null) body = `<div class="pic-q"><span class="pic-e faded">${icon(r.emoji)}</span><span class="q">?</span></div>`;
+      else if (!lined) body = things(r.n, r.emoji);
+      else body = `<div class="cmp-line">${Array.from({ length: r.n }, (_, i) => `<span class="cmp-cell ${p.diff && i >= least ? 'extra' : ''}">${icon(r.emoji)}</span>`).join('')}</div><div class="pic-count">${r.n}</div>`;
+      return `<div class="cmp-row ${r.n === null ? 'unknown' : ''}"><div class="pic-cap">${esc(r.cap)}</div><div class="cmp-body">${body}</div></div>`;
+    }).join('');
+    const more = p.diff ? `<div class="cmp-more"><span class="q">?</span> ${esc(p.diff)}</div>` : '';
+    return `<div class="pic compare">${rows}${more}</div>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
     if (p.kind === 'counters') return countersHtml(p);
     if (p.kind === 'cards') return cardsHtml(p);
+    if (p.kind === 'compare') return compareHtml(p);
     return '';
   }
 

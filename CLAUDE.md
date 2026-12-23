@@ -32,11 +32,12 @@ src/
     rewards.js          sticker book (a sticker every 25 stars), daily streak, the last 7 days (pure, tested in Node)
     variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
-    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
+    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
     templates/          one problem template per skill (pure, tested in Node)
       shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
       g1_missing.js     Missing numbers and + or −
+      g1_compare.js     Comparing with bars (who has more, pick the bar model, how many more/fewer, find the bigger or smaller number)
       g5_units.js       Units method (bar model, then the book's "5 units → …, 1 unit → …" scaffold)
       g5_fractions.js   Fraction word problems (draw the units, re-split only the rest, find 1 part; forward and backward; scoops)
     ui.js               render, toast, confirm dialog, banner, read-aloud, the Players button
