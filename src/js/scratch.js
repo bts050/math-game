@@ -1,6 +1,7 @@
 // scratch.js: the scratch pad, a sheet of squared paper a kid can write on with
 // a finger, a stylus or a mouse to work a problem out (long division, big
-// sums). The question stays at the top of the pad, so it is always in view.
+// sums). The step the kid is on (or the question, when there is no step)
+// stays at the top of the pad, so it is always in view.
 //
 // The pad lives outside #app, so the play screen can redraw under it without
 // losing the writing. What is written is kept while the pad is closed and
@@ -32,6 +33,8 @@ MG.scratch = (() => {
   let penSeen = false;
   let resizer = null;
   let onClose = null;
+  let top = null; // { problem, step } shown at the top of the pad
+  let showing = 'problem';
 
   // Strokes after the last Clear are the ones on the paper.
   function visible() {
@@ -171,11 +174,28 @@ MG.scratch = (() => {
     e.stopPropagation();
   }
 
-  // questionHtml: the question, already made safe, shown at the top of the pad.
-  // then: runs when the pad closes.
-  function open(questionHtml, then) {
+  // The top of the pad: the step it was opened on, or the whole problem. When
+  // there is a step, one button switches between the two.
+  function drawTop() {
+    const q = el.querySelector('.scratch-q');
+    q.innerHTML = showing === 'step' ? top.step : top.problem;
+    q.scrollTop = 0;
+    const b = el.querySelector('[data-act="switch"]');
+    b.hidden = !top.step;
+    b.innerHTML = showing === 'step'
+      ? '<span aria-hidden="true">📖</span> Problem'
+      : '<span aria-hidden="true">👣</span> My step';
+    b.setAttribute('aria-label', showing === 'step' ? 'See the whole problem' : 'Back to my step');
+    b.onclick = () => { showing = showing === 'step' ? 'problem' : 'step'; drawTop(); };
+  }
+
+  // what: { problem, step }: html already made safe. step is null when the
+  // kid is not on a step; then the problem shows. then: runs when the pad closes.
+  function open(what, then) {
     if (el) return;
     onClose = then || null;
+    top = typeof what === 'string' ? { problem: what, step: null } : what;
+    showing = top.step ? 'step' : 'problem';
     el = document.createElement('div');
     el.className = 'scratch';
     el.setAttribute('role', 'dialog');
@@ -184,8 +204,11 @@ MG.scratch = (() => {
     el.innerHTML = `
       <div class="scratch-box">
         <div class="scratch-head">
-          <div class="scratch-q">${questionHtml}</div>
-          <button class="btn scratch-done" data-act="close">Done ✓</button>
+          <div class="scratch-q"></div>
+          <div class="scratch-side">
+            <button class="btn scratch-done" data-act="close">Done ✓</button>
+            <button class="scratch-switch" data-act="switch" hidden></button>
+          </div>
         </div>
         <div class="scratch-tools" role="toolbar" aria-label="Scratch pad tools"></div>
         <div class="scratch-paper"><canvas aria-label="Squared paper to write on"></canvas></div>
@@ -200,6 +223,7 @@ MG.scratch = (() => {
     canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('lostpointercapture', up);
     el.querySelector('[data-act="close"]').onclick = close;
+    drawTop();
     wireTools();
     document.addEventListener('keydown', onKey, true);
     if (window.ResizeObserver) {
