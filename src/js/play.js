@@ -144,6 +144,8 @@
     document.addEventListener('keydown', onKey);
     MG.app.onLeave(() => {
       document.removeEventListener('keydown', onKey);
+      MG.scratch.close();
+      MG.scratch.reset();
       if (window.speechSynthesis) speechSynthesis.cancel();
       P = null;
     });
@@ -170,6 +172,7 @@
       bars: null, // the bars a kid is building: [{ units, extras }] per row
       result: null,
     });
+    MG.scratch.reset(); // a clean page for each problem
     if (P.autoHint && P.mode === 'process') {
       P.level = 1; // switched on after two misses; not counted against the kid
       P.autoHint = false;
@@ -213,11 +216,15 @@
           ${P.work.map((w) => `<div class="work-item ${w.bars ? 'wide' : ''}">${w.bond ? bondSvg(w.bond, { small: true }) : w.bars ? MG.bars.svg(w.bars, { small: true }) : eqHtml(w.eq)}</div>`).join('')}
         </section>
         <section class="step" id="step">${P.phase === 'done' ? doneHtml() : P.phase === 'replay' ? replayHtml() : stepHtml()}</section>`}
+        <button class="scratch-fab ${MG.scratch.hasWriting() ? 'used' : ''}" id="scratch" aria-label="Scratch pad: write to work it out">
+          <span aria-hidden="true">✏️</span><span class="lbl">Scratch pad</span>
+        </button>
         ${popHtml()}
       </div>`, { keepScroll: true });
 
     $('#back').onclick = () => MG.app.go('skill', { kidId: P.kid.id, band: P.band, skillId: P.skillId });
     $('#speak').onclick = () => MG.ui.speak(P.problem.speak);
+    $('#scratch').onclick = () => MG.scratch.open(problemHtml, () => { if (P) draw(); });
     $$('[data-term]').forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation();
@@ -492,7 +499,7 @@
       e.preventDefault();
       return;
     }
-    if (!P || P.phase !== 'step' || MG.glossary.isOpen() || e.target.closest('input, textarea')) return;
+    if (!P || P.phase !== 'step' || MG.glossary.isOpen() || MG.scratch.isOpen() || e.target.closest('input, textarea')) return;
     const st = currentStep();
     if (st.kind !== 'number') return;
     if (/^[0-9]$/.test(e.key)) pressKey(e.key);
