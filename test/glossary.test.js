@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g5_units.js',
-  'js/templates/g1_missing.js', 'js/templates/g5_fractions.js', 'js/glossary.js']);
+  'js/templates/g1_missing.js', 'js/templates/g5_fractions.js', 'js/templates/g5_longdiv.js', 'js/glossary.js']);
 const G = MG.glossary;
 
 test('finds words, plurals and two-word terms, in order', () => {
@@ -37,7 +37,7 @@ test('every word has a meaning, read-aloud text and a picture', () => {
 
 test('the ready skills introduce every intro word somewhere in a learn step', () => {
   const seen = new Set();
-  for (const id of ['g1.story_to_equation', 'g1.missing_numbers', 'g5.units_method', 'g5.fraction_word_problems']) {
+  for (const id of ['g1.story_to_equation', 'g1.missing_numbers', 'g5.units_method', 'g5.fraction_word_problems', 'g5.long_division']) {
     const tpl = MG.templates[id];
     for (let tier = 1; tier <= tpl.tiers; tier++) {
       for (let i = 0; i < 300; i++) {

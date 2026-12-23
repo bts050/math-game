@@ -434,7 +434,7 @@ MG.screens = (() => {
     extras: 'Adding up the extra pieces', one_unit: 'Finding 1 unit', ask: 'Finding what the question asks', rest_units: 'Counting the units left',
     resplit: 'Taking a fraction of the rest (not of the whole)', parts: 'Cutting the rest into equal parts', left_parts: 'Counting the parts left',
     second_parts: 'Counting the second part', used_parts: 'Counting the parts used', one_part: 'Finding 1 part', left_units: 'Counting the units left',
-    more: 'Telling who has more', bar_pick: 'Picking the bar model that fits the story', per_one: 'Pieces in 1 whole', pieces: 'Counting all the pieces', groups: 'Grouping the pieces',
+    more: 'Telling who has more', bar_pick: 'Picking the bar model that fits the story', ld_start: 'Choosing where to start dividing', ld_divide: 'Finding each digit of the quotient', ld_multiply: 'Multiplying by the divisor', ld_subtract: 'Subtracting', ld_bring_down: 'Bringing down the next digit', ld_answer: 'Writing the quotient and remainder', per_one: 'Pieces in 1 whole', pieces: 'Counting all the pieces', groups: 'Grouping the pieces',
   };
   const STATUS = { new: ['Not started', ''], learning: ['Learning', 'learning'], solve: ['Quick solve open', 'solve'], mastered: ['Mastered', 'mastered'] };
 

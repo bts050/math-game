@@ -544,6 +544,23 @@ button.reward { cursor: pointer; }
 }
 .work .eq { font-size: 1.8rem; margin: 0; }
 
+/* long division, as written on paper (longdiv.js) */
+.ld { display: flex; justify-content: center; font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ld-grid { display: grid; grid-auto-rows: 1.4em; align-items: stretch; }
+.ld-c { display: flex; align-items: center; justify-content: center; }
+.ld-d { justify-content: flex-end; padding-right: 0.3em; }
+.ld-top { border-top: 3px solid var(--ink); }
+.ld-first { border-left: 3px solid var(--ink); border-bottom-left-radius: 0.5em; }
+.ld-q { color: var(--blue); }
+.ld-rule { border-bottom: 3px solid var(--ink); }
+.ld-minus { justify-content: flex-end; padding-right: 0.1em; color: var(--ink-soft); }
+.ld-hi { background: var(--yellow-soft); box-shadow: inset 0 -3px 0 var(--orange); }
+.ld-down { position: relative; color: var(--orange); }
+.ld-down::after { content: '↓'; position: absolute; bottom: -0.75em; font-size: 0.7em; color: var(--orange); }
+.ld-mark { background: var(--yellow-soft); outline: 2px dashed var(--orange); outline-offset: -2px; border-radius: 6px; }
+.work .ld { font-size: 1.6rem; }
+.pic.longdiv .ld { font-size: 2.4rem; }
+
 .step {
   padding: 18px 20px 22px;
   border-radius: var(--radius);
@@ -874,6 +891,9 @@ button.reward { cursor: pointer; }
   background: var(--blue);
 }
 .scratch-fab:active { transform: translateY(2px); }
+/* on a phone the button sits in the question card instead, under 🔊, so it never covers the keypad */
+.problem-card .scratch-card { display: none; position: absolute; top: 76px; right: 12px; box-shadow: none; background: var(--yellow-soft); }
+.scratch-card.used::after { content: ''; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
 
 .scratch {
   position: fixed;
@@ -958,7 +978,10 @@ body.scratch-open { overflow: hidden; }
 
 /* ---------- phone ---------- */
 @media (max-width: 600px) {
-  .scratch-fab { padding: 0; width: 64px; justify-content: center; }
+  .scratch-fab { display: none; }
+  .problem-card .scratch-card { display: inline-flex; }
+  .problem-card { min-height: 144px; }
+  .play { padding-bottom: calc(32px + var(--safe-bottom)); }
   .scratch-fab .lbl, .scratch-tool .lbl { display: none; }
   .scratch { padding: calc(4px + var(--safe-top)) calc(4px + var(--safe-right)) calc(4px + var(--safe-bottom)) calc(4px + var(--safe-left)); }
   .scratch-box { padding: 8px; gap: 8px; }
@@ -988,12 +1011,14 @@ body.scratch-open { overflow: hidden; }
   .players-label { display: none; }
   .skill-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
   .skill { min-height: 120px; padding: 14px; }
-  .problem-card { padding: 14px 64px 14px 16px; }
+  .problem-card { padding: 14px 76px 14px 16px; }
   .story, .question { font-size: 1.12rem; }
   .eq-big .eq { font-size: 2rem; }
   .eq { font-size: 1.8rem; gap: 8px; }
   .work { padding: 6px 10px; gap: 8px 16px; }
   .work .eq { font-size: 1.4rem; }
+  .work .ld { font-size: 1.35rem; }
+  .pic.longdiv .ld { font-size: 1.9rem; }
   .bond { width: 150px; height: 112px; }
   .bond.small { width: 120px; height: 90px; }
   .step { padding: 14px 14px 18px; }

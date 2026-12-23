@@ -48,10 +48,10 @@ test('the version is stamped into the page and the service worker', () => {
   assert.ok(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8').includes(`'${version}'`));
 });
 
-test('the skill catalogue has 8 grade 1 and 10 grade 5 skills with unique ids', () => {
+test('the skill catalogue has 8 grade 1 and 11 grade 5 skills with unique ids', () => {
   const MG = loadMG(['js/util.js', 'js/skills.js']);
   assert.strictEqual(MG.skills.forBand('g1').length, 8);
-  assert.strictEqual(MG.skills.forBand('g5').length, 10);
+  assert.strictEqual(MG.skills.forBand('g5').length, 11);
   const ids = MG.skills.SKILLS.map((s) => s.id);
   assert.strictEqual(new Set(ids).size, ids.length);
   for (const s of MG.skills.SKILLS) assert.ok(s.curriculum && s.chapters, s.id);
