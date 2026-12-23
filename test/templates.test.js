@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
-const MG = loadMG(['js/util.js', 'js/skills.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g1_missing.js']);
+const MG = loadMG(['js/util.js', 'js/skills.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_compare.js']);
 const MINUS = '−';
 const N = 2000;
 
@@ -78,6 +78,44 @@ test('Story to equation: tier 2 is mostly "find the starting number"', () => {
   let start = 0;
   for (let i = 0; i < 600; i++) if (tpl.generate(2).data.type.startsWith('start')) start++;
   assert.ok(start > 300, `${start} of 600`);
+});
+
+test('Comparing with bars: every tier makes good problems', () => {
+  const tpl = MG.templates['g1.comparing_bars'];
+  const kinds = { 1: ['diffMore', 'diffFewer'], 2: ['diffMore', 'diffFewer', 'findBig', 'findSmall'], 3: ['diffMore', 'diffFewer', 'findBig', 'findSmall'] };
+  for (const tier of [1, 2, 3]) {
+    const seen = new Set();
+    for (let i = 0; i < N; i++) {
+      const p = tpl.generate(tier);
+      checkCommon(p, 'g1.comparing_bars', tier);
+      const { type, big, small, diff, answer } = p.data;
+      seen.add(type);
+      assert.ok(kinds[tier].includes(type), type);
+      const max = tier === 3 ? 100 : 20;
+      assert.ok(big > small && small >= 2 && diff === big - small && big <= max, `range at tier ${tier}: ${big} ${small}`);
+      if (tier === 3) assert.ok(big >= 25 && diff >= 3);
+      assert.strictEqual(answer, { diffMore: diff, diffFewer: diff, findBig: big, findSmall: small }[type]);
+      const [more, model, sign, eq, ans] = p.steps;
+      // the one who has more is the right answer to who has more
+      const who = more.options.find((o) => o.id === more.correct).label;
+      assert.ok(p.prompt.text.includes(who));
+      // the right bar model: the top bar is that person, and longer
+      const bars = model.options.find((o) => o.id === model.correct).bars;
+      assert.strictEqual(bars.rows[0].name, who);
+      assert.ok(bars.rows[0].segments[0].w > bars.rows[1].segments[0].w, 'top bar is longer');
+      assert.strictEqual(bars.diff.label, type.startsWith('diff') ? '?' : diff);
+      const wrong = model.options.find((o) => o.id !== model.correct).bars;
+      assert.notDeepStrictEqual(JSON.stringify(wrong), JSON.stringify(bars));
+      // + only when the longer bar is missing
+      assert.strictEqual(sign.correct, type === 'findBig' ? '+' : MINUS);
+      assert.strictEqual(eq.eq[1], sign.correct);
+      assert.strictEqual(ans.answer, answer);
+      assert.strictEqual(p.solve.answer, answer);
+      // the question never gives the answer away
+      assert.ok(!new RegExp(`\\b${answer}\\b`).test(p.prompt.text), `answer ${answer} not in ${p.prompt.text}`);
+    }
+    assert.deepStrictEqual([...seen].sort().join(), [...kinds[tier]].sort().join(), `all kinds at tier ${tier}`);
+  }
 });
 
 test('Missing numbers: every tier makes good problems', () => {

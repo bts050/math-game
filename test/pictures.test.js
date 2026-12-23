@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/pictures.js', 'js/templates/shared.js',
-  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g5_units.js']);
+  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_compare.js', 'js/templates/g5_units.js']);
 const N = 1000;
 
 function each(skill, fn) {
@@ -33,6 +33,25 @@ test('Story to equation: groups in story order, one "?" and never the answer', (
     for (const n of known) assert.ok(p.prompt.text.includes(String(n)), `${n} is in the story`);
     assert.ok(pic.groups.every((g) => g.emoji && g.cap), 'every group has a picture and a caption');
     cleanHtml(p);
+  });
+});
+
+test('Comparing with bars: two rows in story order, the unknown as "?" and never the answer', () => {
+  each('g1.comparing_bars', (p) => {
+    const pic = p.picture;
+    assert.strictEqual(pic.kind, 'compare');
+    assert.strictEqual(pic.rows.length, 2);
+    for (const r of pic.rows) if (r.n !== null) assert.ok(p.prompt.text.includes(String(r.n)), `${r.n} is in the story`);
+    if (p.data.type.startsWith('diff')) {
+      assert.ok(pic.rows.every((r) => r.n !== null) && ['more', 'fewer'].includes(pic.diff));
+    } else {
+      assert.strictEqual(pic.rows[1].n, null, 'the person asked about is the ?');
+      assert.strictEqual(pic.diff, false);
+    }
+    const html = cleanHtml(p);
+    if (p.data.type.startsWith('diff') && p.data.big <= 20) {
+      assert.strictEqual((html.match(/cmp-cell extra/g) || []).length, p.data.diff, 'the extras stick out');
+    }
   });
 });
 
