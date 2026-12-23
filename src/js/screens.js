@@ -179,7 +179,7 @@ MG.screens = (() => {
         <span class="badge">Coming soon</span>
       </div>`)).join('');
     const all = await MG.storage.getAllByKid('attempts', k.id);
-    const book = MG.rewards.stickers(MG.rewards.totalStars(all));
+    const book = MG.rewards.book(all);
     const st = MG.rewards.streak(all, MG.rewards.dayKey(MG.util.nowIso()));
     const rewards = `
       <div class="reward-bar">
@@ -394,12 +394,16 @@ MG.screens = (() => {
     const k = (await MG.storage.listKids()).find((x) => x.id === kidId);
     if (!k) return MG.app.go('who');
     MG.sound.forKid(k);
-    const stars = MG.rewards.totalStars(await MG.storage.getAllByKid('attempts', k.id));
-    const book = MG.rewards.stickers(stars);
+    const book = MG.rewards.book(await MG.storage.getAllByKid('attempts', k.id));
+    const stars = book.stars;
     const pct = Math.round((100 * book.intoNext) / MG.rewards.STARS_PER_STICKER);
-    const cells = MG.rewards.STICKERS.map((s, i) => (i < book.count
-      ? `<div class="sticker got"><span class="st-e" aria-hidden="true">${s.emoji}</span><span class="st-name">${esc(s.name)}</span></div>`
-      : `<div class="sticker ${i === book.count ? 'next' : ''}" aria-label="Not collected yet"><span class="st-e" aria-hidden="true">?</span><span class="st-name">${i === book.count ? `${book.toNext} ★ to go` : ''}</span></div>`)).join('');
+    // earned stickers in the order they were earned, then one "?" per sticker to come
+    const cells = MG.rewards.STICKERS.map((_, i) => {
+      const s = book.earned[i];
+      return s
+        ? `<div class="sticker got"><span class="st-e" aria-hidden="true">${s.emoji}</span><span class="st-name">${esc(s.name)}</span></div>`
+        : `<div class="sticker ${i === book.count ? 'next' : ''}" aria-label="Not collected yet"><span class="st-e" aria-hidden="true">?</span><span class="st-name">${i === book.count ? `${book.toNext} ★ to go` : ''}</span></div>`;
+    }).join('');
     render(`
       <div class="screen">
         <div class="topbar">
@@ -441,7 +445,7 @@ MG.screens = (() => {
     const all = await MG.storage.getAllByKid('attempts', k.id);
     const now = MG.util.nowIso();
     const wk = MG.rewards.week(all, now);
-    const book = MG.rewards.stickers(MG.rewards.totalStars(all));
+    const book = MG.rewards.book(all);
     const st = MG.rewards.streak(all, MG.rewards.dayKey(now));
     const bands = [];
     for (const band of Object.values(MG.skills.BANDS)) {
