@@ -423,6 +423,7 @@
         ${r.tierMsg ? `<div class="feedback good">${esc(r.tierMsg)}</div>` : ''}
         ${r.unlockMsg ? `<div class="feedback good">${esc(r.unlockMsg)}</div>` : ''}
         <div class="actions center">
+          <button class="btn secondary" id="pick">Pick another game</button>
           <button class="btn" id="next">Next problem →</button>
         </div>
       </div>`;
@@ -497,6 +498,8 @@
     }
     const next = $('#next');
     if (next) { next.onclick = newProblem; next.focus(); }
+    const pick = $('#pick');
+    if (pick) pick.onclick = () => MG.app.go('kid', { kidId: P.kid.id, band: P.band }); // the skill map
     const rn = $('#replay-next');
     if (rn) {
       rn.focus();
