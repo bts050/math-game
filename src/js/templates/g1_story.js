@@ -18,7 +18,7 @@
   //       startAdd (part missing: had some, got some more, now has c)
   const FRAMES = {
     together: [
-      { e: '🎈', pic: ['red', 'blue', 'in all'], thing: 'balloons', text: '{n} has {a} red balloons and {b} blue balloons.', q: 'How many balloons does {n} have in all?' },
+      { e: ['shape:balloon:red', 'shape:balloon:blue', 'shape:balloon:plain'], pic: ['red', 'blue', 'in all'], thing: 'balloons', text: '{n} has {a} red balloons and {b} blue balloons.', q: 'How many balloons does {n} have in all?' },
       { e: '🦆', pic: ['in the pond', 'swim over', 'now'], thing: 'ducks', text: 'There are {a} ducks in the pond. {b} more ducks swim over.', q: 'How many ducks are in the pond now?' },
       { e: '🍎', pic: ['{n}', '{m}', 'altogether'], thing: 'apples', text: '{n} picked {a} apples. {m} picked {b} apples.', q: 'How many apples did they pick altogether?' },
       { e: '🚗', pic: ['{n} has', 'gets', 'now'], thing: 'cars', text: '{n} has {a} toy cars. {n} gets {b} more toy cars.', q: 'How many toy cars does {n} have now?' },
@@ -38,11 +38,11 @@
     ],
     rest: [
       { e: ['🧒', '👧', '👦'], pic: ['on the bus', 'girls', 'boys'], thing: 'children', text: 'There are {a} children on the bus. {b} are girls and the rest are boys.', q: 'How many boys are on the bus?' },
-      { e: ['⚪', '🟢', '🟡'], pic: ['in all', 'green', 'yellow'], thing: 'marbles', text: '{n} has {a} marbles. {b} are green and the rest are yellow.', q: 'How many yellow marbles does {n} have?' },
-      { e: ['🐟', '🐠', '🐟'], pic: ['in the tank', 'orange', 'blue'], thing: 'fish', text: 'There are {a} fish in a tank. {b} are orange and the rest are blue.', q: 'How many blue fish are there?' },
-      { e: ['💐', '🌷', '🌼'], pic: ['in the garden', 'tulips', 'daisies'], thing: 'flowers', text: 'There are {a} flowers in a garden. {b} are tulips and the rest are daisies.', q: 'How many daisies are there?' },
+      { e: ['shape:marble:plain', 'shape:marble:green', 'shape:marble:yellow'], pic: ['in all', 'green', 'yellow'], thing: 'marbles', text: '{n} has {a} marbles. {b} are green and the rest are yellow.', q: 'How many yellow marbles does {n} have?' },
+      { e: ['shape:fish:plain', 'shape:fish:orange', 'shape:fish:blue'], pic: ['in the tank', 'orange', 'blue'], thing: 'fish', text: 'There are {a} fish in a tank. {b} are orange and the rest are blue.', q: 'How many blue fish are there?' },
+      { e: ['shape:flower:plain', '🌷', '🌹'], pic: ['in the garden', 'tulips', 'roses'], thing: 'flowers', text: 'There are {a} flowers in a garden. {b} are tulips and the rest are roses.', q: 'How many roses are there?' },
       { e: ['🐾', '🐶', '🐱'], pic: ['pets in all', 'dogs', 'cats'], thing: 'pets', text: 'A pet shop has {a} dogs and cats. {b} of them are dogs.', q: 'How many cats does the pet shop have?' },
-      { e: ['🫙', '🍭', '🍬'], pic: ['in the jar', 'lollipops', 'toffees'], thing: 'sweets', text: 'There are {a} sweets in a jar. {b} are lollipops and the rest are toffees.', q: 'How many toffees are in the jar?' },
+      { e: ['shape:sweet:plain', '🍭', '🍬'], pic: ['in the jar', 'lollipops', 'toffees'], thing: 'sweets', text: 'There are {a} sweets in a jar. {b} are lollipops and the rest are toffees.', q: 'How many toffees are in the jar?' },
     ],
     startAway: [
       { e: '🖍️', pic: ['at first', 'gave to {m}', 'now'], thing: 'crayons', text: '{n} had some crayons. {n} gave {b} crayons to {m}. Now {n} has {c} crayons.', q: 'How many crayons did {n} have at first?' },
@@ -57,7 +57,7 @@
       { e: '🧒', pic: ['at first', 'came', 'now'], thing: 'children', text: 'Some children were at the park. {b} more children came. Now there are {c} children at the park.', q: 'How many children were at the park at first?' },
       { e: '📚', pic: ['at first', 'from {m}', 'now'], thing: 'books', text: '{n} had some books. {m} gave {n} {b} more books. Now {n} has {c} books.', q: 'How many books did {n} have at first?' },
       { e: '🐦', pic: ['on the fence at first', 'flew in', 'now'], thing: 'birds', text: 'Some birds were on a fence. {b} more birds flew in. Now there are {c} birds on the fence.', q: 'How many birds were on the fence at first?' },
-      { e: '🔵', pic: ['at first', 'won', 'now'], thing: 'marbles', text: '{n} had some marbles. {n} won {b} more marbles in a game. Now {n} has {c} marbles.', q: 'How many marbles did {n} have at first?' },
+      { e: 'shape:marble:blue', pic: ['at first', 'won', 'now'], thing: 'marbles', text: '{n} had some marbles. {n} won {b} more marbles in a game. Now {n} has {c} marbles.', q: 'How many marbles did {n} have at first?' },
       { e: '🍎', pic: ['in the basket at first', 'put in', 'now'], thing: 'apples', text: 'There were some apples in a basket. {n} put in {b} more apples. Now there are {c} apples in the basket.', q: 'How many apples were in the basket at first?' },
     ],
   };

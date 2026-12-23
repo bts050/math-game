@@ -6,8 +6,8 @@
 // Tier 2: three people, all measured from the one with the fewest (or a chain:
 //         A is 2 times B, B is 3 times C).
 // Tier 3: "more than" or "less than" mixed with units: a person with k more,
-//         or a price that is k less ("3 suitcases and 2 carry-ons cost $547; a
-//         carry-on costs $24 less than a suitcase").
+//         or a price that is k less ("3 suitcases and 2 handbags cost $547; a
+//         handbag costs $24 less than a suitcase").
 //
 // Step kinds used: bars (build the model: units, and extra pieces at tier 3),
 // number, tiles. See templates/shared.js.
@@ -18,20 +18,21 @@
   const VERSION = 1;
   const DIGITS = 4;
 
-  const THINGS = ['stamps', 'stickers', 'marbles', 'beads', 'cards', 'shells', 'coins', 'books', 'pencils', 'postcards', 'badges', 'keychains'];
+  const THINGS = ['balloons', 'stickers', 'marbles', 'beads', 'cards', 'shells', 'coins', 'books', 'pencils', 'crayons', 'apples', 'keys'];
   const ITEMS = [
-    ['suitcase', 'suitcases', 'carry-on bag', 'carry-on bags', '🧳', '👜'],
+    ['suitcase', 'suitcases', 'handbag', 'handbags', '🧳', '👜'],
     ['jacket', 'jackets', 'shirt', 'shirts', '🧥', '👕'],
-    ['chair', 'chairs', 'stool', 'stools', '🪑', '🪑'],
+    ['sofa', 'sofas', 'chair', 'chairs', '🛋️', '🪑'],
     ['scooter', 'scooters', 'skateboard', 'skateboards', '🛴', '🛹'],
-    ['tent', 'tents', 'sleeping bag', 'sleeping bags', '⛺', '🛌'],
+    ['tent', 'tents', 'flashlight', 'flashlights', '⛺', '🔦'],
     ['backpack', 'backpacks', 'lunch box', 'lunch boxes', '🎒', '🍱'],
-    ['guitar', 'guitars', 'ukulele', 'ukuleles', '🎸', '🪕'],
+    ['drum kit', 'drum kits', 'guitar', 'guitars', '🥁', '🎸'],
   ];
   // Pictures for the question screen (see pictures.js).
-  const THING_EMOJI = { stamps: '📮', stickers: '⭐', marbles: '🔵', beads: '📿', cards: '🃏', shells: '🐚', coins: '🪙', books: '📚', pencils: '✏️', postcards: '💌', badges: '📛', keychains: '🔑' };
-  const PEOPLE = ['🧒', '👧', '👦'];
-  const peopleCards = (rows, lines) => rows.map((r, i) => ({ emoji: PEOPLE[i % PEOPLE.length], name: r.name, line: lines[i] || '', ask: !!r.ask }));
+  const THING_EMOJI = { balloons: '🎈', stickers: '⭐', marbles: 'shape:marble:blue', beads: '📿', cards: '🃏', shells: '🐚', coins: '🪙', books: '📚', pencils: '✏️', crayons: '🖍️', apples: '🍎', keys: '🔑' };
+  // One picture for every person: a name says nothing about who the person is.
+  const PERSON = '🧑';
+  const peopleCards = (rows, lines) => rows.map((r, i) => ({ emoji: PERSON, name: r.name, line: lines[i] || '', ask: !!r.ask }));
   const TIMES = { 2: 'twice', 3: '3 times', 4: '4 times', 5: '5 times', 6: '6 times' };
 
   const names = MG.tpl.names;

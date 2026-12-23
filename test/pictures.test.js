@@ -75,3 +75,33 @@ test('+ and − buttons say add and subtract', () => {
     }
   });
 });
+
+test('a colour in the story is drawn in that colour, on every device', () => {
+  const COLOURS = ['red', 'blue', 'orange', 'green', 'yellow', 'pink'];
+  const shapeOk = (e) => {
+    const m = /^shape:(\w+):(\w+)$/.exec(e);
+    return !m || (MG.pictures.SHAPES[m[1]] && MG.pictures.COLOURS[m[2]]);
+  };
+  each('g1.story_to_equation', (p) => {
+    for (const g of p.picture.groups) {
+      assert.ok(shapeOk(g.emoji), `known shape and colour: ${g.emoji}`);
+      if (COLOURS.includes(g.cap)) assert.strictEqual(g.emoji, `shape:${g.emoji.split(':')[1]}:${g.cap}`, `"${g.cap}" group drawn ${g.emoji}`);
+    }
+    const said = COLOURS.filter((c) => new RegExp(`\\b${c}\\b`).test(p.prompt.text));
+    if (said.length) {
+      // the colours named in the story are the colours drawn, and a group that
+      // holds several colours is drawn plain, so it gives nothing away
+      const drawn = p.picture.groups.map((g) => (g.emoji.startsWith('shape:') ? g.emoji.split(':')[2] : null));
+      for (const c of said) assert.ok(drawn.includes(c), `${c} is drawn in: ${p.prompt.text}`);
+      for (const c of drawn) assert.ok(c === null || c === 'plain' || said.includes(c), `${c} drawn but not in: ${p.prompt.text}`);
+    }
+    if (/shape:/.test(JSON.stringify(p.picture))) assert.ok(MG.pictures.html(p.picture).includes('<svg class="pic-s"'), 'shape drawn as a picture');
+  });
+});
+
+test('Units method: every person has the same picture, whatever the name', () => {
+  each('g5.units_method', (p) => {
+    if (p.data.type === 'prices') return;
+    assert.ok(p.picture.cards.every((c) => c.emoji === '🧑'), p.picture.cards.map((c) => c.emoji).join(' '));
+  });
+});

@@ -6,6 +6,11 @@
 // Kinds:
 //   groups    { groups: [{ n, emoji, cap }] }  story things in groups; n null is
 //             the unknown. Up to 20 are drawn one by one, more as "34 × 🎈".
+//             When the story names a colour, emoji is "shape:<shape>:<colour>"
+//             and the thing is drawn here, so the colour is the same on every
+//             device (emoji look different on Windows, Android and iPad).
+//             Shapes: fish, balloon, marble, flower, sweet. Colours: red, blue,
+//             orange, green, yellow, pink, plain (white: colour not told).
 //   counters  { eq }  an equation with each number drawn as dots in ten frames
 //             (numbers up to 20) and the box as "?".
 //   cards     { cards: [{ emoji, name, line, ask }], footer: { emoji, text } }
@@ -14,7 +19,23 @@
 MG.pictures = (() => {
   const esc = (s) => MG.util.fractions(MG.util.escapeHtml(s)); // "5/9" drawn stacked
 
+  const COLOURS = { red: '#e53935', blue: '#1e88e5', orange: '#fb8c00', green: '#43a047', yellow: '#fdd835', pink: '#ec6fa9', plain: '#ffffff' };
+  const SHAPES = {
+    fish: (c) => `<path d="M1.5 12c3-7.5 11.5-8.5 15.5-2.5l5.5-4.5v14l-5.5-4.5c-4 6-12.5 5-15.5-2.5z" fill="${c}"/><circle cx="6.5" cy="10.8" r="1.4" fill="#263238" stroke="none"/>`,
+    balloon: (c) => `<path d="M12 19.5c0 2 2 2.5 0 4.5" fill="none"/><ellipse cx="12" cy="10" rx="7" ry="8.5" fill="${c}"/><path d="M10.6 18.3h2.8l-1.4 1.6z" fill="${c}"/>`,
+    marble: (c) => `<circle cx="12" cy="12" r="9" fill="${c}"/><circle cx="9" cy="8.8" r="2.4" fill="#fff" stroke="none" opacity="0.7"/>`,
+    flower: (c) => [0, 72, 144, 216, 288].map((a) => `<circle cx="${12 + 5.6 * Math.sin(a * Math.PI / 180)}" cy="${12 - 5.6 * Math.cos(a * Math.PI / 180)}" r="4.4" fill="${c}"/>`).join('') + '<circle cx="12" cy="12" r="3.2" fill="#fbc02d"/>',
+    sweet: (c) => `<path d="M6.5 12 1.5 7.5v9zM17.5 12l5-4.5v9z" fill="${c}"/><circle cx="12" cy="12" r="6" fill="${c}"/>`,
+  };
+  // One story thing: an emoji, or a drawn shape when the colour matters.
+  function icon(e) {
+    const m = /^shape:(\w+):(\w+)$/.exec(e);
+    if (!m) return e;
+    return `<svg class="pic-s" viewBox="0 0 24 24" aria-hidden="true" stroke="#37474f" stroke-width="1.1" stroke-linejoin="round">${SHAPES[m[1]](COLOURS[m[2]])}</svg>`;
+  }
+
   function things(n, emoji) {
+    emoji = icon(emoji);
     if (n > 20) return `<div class="pic-many"><span class="pic-n">${n}</span> × <span class="pic-e">${emoji}</span></div>`;
     const fives = [];
     for (let i = 0; i < n; i += 5) fives.push(`<span class="pic-five">${emoji.repeat(Math.min(5, n - i))}</span>`);
@@ -25,7 +46,7 @@ MG.pictures = (() => {
     return `<div class="pic groups">${p.groups.map((g) => `
       <div class="pic-group ${g.n === null ? 'unknown' : ''}">
         <div class="pic-cap">${esc(g.cap)}</div>
-        ${g.n === null ? `<div class="pic-q"><span class="pic-e faded">${g.emoji}</span><span class="q">?</span></div>` : things(g.n, g.emoji)}
+        ${g.n === null ? `<div class="pic-q"><span class="pic-e faded">${icon(g.emoji)}</span><span class="q">?</span></div>` : things(g.n, g.emoji)}
       </div>`).join('')}</div>`;
   }
 
@@ -60,13 +81,13 @@ MG.pictures = (() => {
     return `<div class="pic cards">
       <div class="pic-cards">${p.cards.map((c) => `
         <div class="pic-card ${c.ask ? 'ask' : ''}">
-          <div class="pic-e big">${c.emoji}</div>
+          <div class="pic-e big">${icon(c.emoji)}</div>
           <div class="pic-name">${esc(c.name)}</div>
           ${c.line ? `<div class="pic-line">${esc(c.line)}</div>` : ''}
           ${c.ask && !String(c.line).includes('?') ? '<div class="pic-ask">?</div>' : ''}
         </div>`).join('')}
       </div>
-      ${p.footer ? `<div class="pic-footer"><span class="pic-e">${p.footer.emoji}</span> ${esc(p.footer.text)}</div>` : ''}
+      ${p.footer ? `<div class="pic-footer"><span class="pic-e">${icon(p.footer.emoji)}</span> ${esc(p.footer.text)}</div>` : ''}
     </div>`;
   }
 
@@ -78,5 +99,5 @@ MG.pictures = (() => {
     return '';
   }
 
-  return { html };
+  return { html, icon, SHAPES, COLOURS };
 })();
