@@ -22,7 +22,6 @@
   const VERSION = 1;
   const DIGITS = 4;
 
-  const NAMES = ['Ali', 'Bella', 'Chen', 'Dev', 'Emma', 'Farah', 'Gabe', 'Hana', 'Ivan', 'Jia', 'Kofi', 'Lena', 'Mateo', 'Nora', 'Omar', 'Priya', 'Ravi', 'Sofia', 'Tomas', 'Yuki'];
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const frac = (n, d) => `${n}/${d}`;
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -64,7 +63,7 @@
     const r = rng();
     if (r < 0.25) return scoops(rng);
     const frame = pick(ONE, rng);
-    const a = pick(NAMES, rng);
+    const a = MG.tpl.names(1, rng)[0];
     const back = r < 0.55;
     let n, d;
     do [n, d] = fraction([3, 4, 5, 6, 7, 8, 9, 10], rng); while (back && n < 2);
@@ -128,7 +127,7 @@
   // "How many 3/4-cup scoops make 6 cups?": count the 1/4 cups, then group them.
   function scoops(rng) {
     const frame = pick(SCOOPS, rng);
-    const a = pick(NAMES, rng);
+    const a = MG.tpl.names(1, rng)[0];
     let C, n, d;
     do {
       [n, d] = fraction([2, 3, 4, 5, 6, 8], rng);
@@ -215,7 +214,7 @@
 
   function restProblem(tier, rng) {
     const frame = pick(REST, rng);
-    const [a, b, c] = shuffle(NAMES, rng).slice(0, 3);
+    const [a, b, c] = MG.tpl.names(3, rng);
     const x = restNumbers(rng);
     const maxU = Math.max(2, Math.floor(1500 / x.T));
     const u = randInt(2, Math.min(maxU, 120), rng); // 1 part

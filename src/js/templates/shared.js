@@ -55,6 +55,34 @@ MG.tpl = (() => {
     work: opts.work || null,
   });
 
+  // First names used in every story. Names that look or sound alike are
+  // never put in the same problem (LOOKALIKE groups). Stories never use
+  // he/she/his/her, so any name fits any story.
+  const NAMES = [
+    'Maddy', 'Grace', 'Gracie', 'Bella', 'Edith', 'Bernadette', 'Clare', 'Nina',
+    'Gemma', 'Catherine', 'Mae', 'Ellie', 'Molly', 'Brogan', 'Clement', 'Ben',
+    'James', 'Keaton', 'Christopher', 'Theo', 'Joseph', 'Harrison', 'Sam', 'Luke',
+    'Sonny', 'Charlie', 'Eli', 'Kolby', 'Benedict', 'Paulie', 'Annalise', 'Gwen',
+    'Felicity', 'AnneMarie', 'Hazel', 'Hope', 'Juliana', 'Marie', 'Margaret',
+  ];
+  const LOOKALIKE = [
+    ['Grace', 'Gracie'], ['Ben', 'Benedict'], ['Eli', 'Ellie'],
+    ['Marie', 'AnneMarie', 'Annalise', 'Margaret'], ['Clare', 'Clement'],
+    ['Juliana', 'Annalise'],
+  ];
+  const alike = (a, b) => a === b || LOOKALIKE.some((g) => g.includes(a) && g.includes(b));
+
+  // n different names for one problem, none alike.
+  function names(n, rng) {
+    const out = [];
+    for (const name of shuffle(NAMES, rng)) {
+      if (out.some((o) => alike(o, name))) continue;
+      out.push(name);
+      if (out.length === n) break;
+    }
+    return out;
+  }
+
   // A number tile that is not one of `avoid`, near the problem's numbers.
   function distractor(avoid, min, max, rng) {
     for (let i = 0; i < 50; i++) {
@@ -64,5 +92,5 @@ MG.tpl = (() => {
     return max + 1;
   }
 
-  return { MINUS, randInt, pick, shuffle, signChoice, signOptions, distractor };
+  return { MINUS, NAMES, alike, names, randInt, pick, shuffle, signChoice, signOptions, distractor };
 })();
