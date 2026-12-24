@@ -229,14 +229,13 @@ MG.screens = (() => {
 
   // ---------------- Pick my picture ----------------
   // Kids change their own avatar here, so nobody needs the parent page for it.
-  // Pictures other players use are left out, so two players never look the same.
+  // Every picture is always here, also ones other players use, so none seems lost.
   async function avatar({ kidId, band }) {
     const kids = await MG.storage.listKids();
     const k = kids.find((x) => x.id === kidId);
     if (!k) return MG.app.go('who');
     MG.sound.forKid(k);
-    const taken = new Set(kids.filter((x) => x.id !== kidId).map((x) => x.avatar));
-    const cells = MG.avatars.LIST.filter((a) => a.id === k.avatar || !taken.has(a.id)).map((a) => `
+    const cells = MG.avatars.LIST.map((a) => `
       <button class="avatar-opt ${a.id === k.avatar ? 'on' : ''}" data-avatar="${a.id}" style="background:${a.color}" aria-label="${a.id}" aria-pressed="${a.id === k.avatar}">${a.emoji}</button>`).join('');
     render(`
       <div class="screen">

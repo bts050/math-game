@@ -1,11 +1,17 @@
 // Avatars: ids are stored on each kid, so the first ones never change.
 'use strict';
+// Every avatar ever shipped: a kid may be using it, so none may be removed. Add new ids here too.
+const SHIPPED = 'fox panda tiger frog octopus unicorn turtle lion koala penguin monkey dino owl whale bee robot dog poodle hound guide_dog rhino cat bunny hamster bear elephant hippo sloth otter hedgehog giraffe zebra llama shark dolphin parrot flamingo dragon butterfly alien bone paws wolf raccoon kangaroo long_neck ladybug crab rocket soccer_ball rainbow donut pizza'.split(' ');
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/avatars.js']);
 const L = MG.avatars.LIST;
+
+test('no avatar ever goes missing', () => {
+  assert.deepEqual([...L.map((a) => a.id)], SHIPPED);
+});
 
 test('the first avatars keep their ids and order; ids and pictures are unique', () => {
   const first = ['fox', 'panda', 'tiger', 'frog', 'octopus', 'unicorn', 'turtle', 'lion', 'koala', 'penguin', 'monkey', 'dino', 'owl', 'whale', 'bee', 'robot'];
