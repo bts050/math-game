@@ -3,13 +3,14 @@
 // from two devices never clash when a backup is combined.
 //
 // Stores (schema version 1):
-//   kids            keyPath id         one record per kid
+//   kids            keyPath id         one record per kid (removed_at: hidden, can be brought back; see safety.js)
 //   sessions        keyPath id         one sitting at the game, in one band (index kid_id)
 //   attempts        keyPath id         one problem played (index kid_id)
 //   skill_overrides keyPath [kid_id, skill_id]  a parent's per-skill change
 //   meta            keyPath key        device settings: device_name, last_backup_at,
 //                                      last_band:<kid id> (grade last picked, this device only),
-//                                      seen_terms:<kid id> (math words already introduced)
+//                                      seen_terms:<kid id> (math words already introduced),
+//                                      parent_pin, pin_reset_asked_at (see safety.js)
 //
 // To change the schema: bump DB_VERSION, add an `if (old < N)` block in
 // upgrade(), and keep old data readable. Never delete a store that may hold
@@ -89,6 +90,13 @@ MG.storage = (() => {
     return value;
   }
 
+  async function remove(store, key) {
+    const db = await open();
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    await txDone(tx);
+  }
+
   async function getAllByKid(store, kidId) {
     const db = await open();
     return reqP(db.transaction(store).objectStore(store).index('kid_id').getAll(kidId));
@@ -104,17 +112,48 @@ MG.storage = (() => {
     return put('meta', { key, value });
   }
 
+  function deleteMeta(key) {
+    return remove('meta', key);
+  }
+
   // ---- kids ----
+  // The players on this device, without the removed ones.
   async function listKids() {
-    const kids = await getAll('kids');
+    const kids = (await getAll('kids')).filter((k) => !MG.safety.isRemoved(k));
     return kids.sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+  }
+
+  // Removed players who can still be brought back, last removed first.
+  async function listRemovedKids() {
+    const kids = (await getAll('kids')).filter(MG.safety.isRemoved);
+    return kids.sort((a, b) => b.removed_at.localeCompare(a.removed_at));
+  }
+
+  // Hides the kid. Everything they did stays saved until purgeRemoved().
+  async function removeKid(kidId) {
+    const kid = await get('kids', kidId);
+    if (kid) await saveKid({ ...kid, removed_at: MG.util.nowIso() });
+  }
+
+  async function bringBackKid(kidId) {
+    const kid = await get('kids', kidId);
+    if (!kid) return null;
+    return saveKid({ ...kid, removed_at: null });
+  }
+
+  // Deletes players whose time to be brought back is up.
+  async function purgeRemoved(now = MG.util.nowIso()) {
+    for (const k of await listRemovedKids()) {
+      if (MG.safety.expired(k, now)) await deleteKid(k.id);
+    }
   }
 
   function saveKid(kid) {
     return put('kids', { ...kid, updated_at: MG.util.nowIso() });
   }
 
-  // Deletes the kid and everything recorded for them on this device.
+  // Deletes the kid and everything recorded for them on this device, for good.
+  // Only purgeRemoved() calls this; the parent page uses removeKid().
   async function deleteKid(kidId) {
     const db = await open();
     const tx = db.transaction([...DATA_STORES, 'meta'], 'readwrite');
@@ -201,8 +240,8 @@ MG.storage = (() => {
 
   return {
     DB_VERSION, DATA_STORES, open,
-    getMeta, setMeta,
-    listKids, saveKid, deleteKid, getAllByKid,
+    getMeta, setMeta, deleteMeta,
+    listKids, saveKid, listRemovedKids, removeKid, bringBackKid, purgeRemoved, getAllByKid,
     saveAttempt, attemptsFor, getOverride,
     startSession, endSession,
     exportAll, applyMerge,

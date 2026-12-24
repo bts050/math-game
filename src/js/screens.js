@@ -3,7 +3,9 @@
 //   grade    "Which grade?" a kid picks the grade (band) they want to play
 //   kid      a kid's home for the chosen band: sticker book and streak, and the skill map
 //   stickers a kid's sticker book (rewards.js)
-//   parent   parent page: players, backup and restore, this device
+//   avatar   a kid picks their own avatar (nothing else can be changed there)
+//   pin      the parent PIN: choose one the first time, type it after that
+//   parent   parent page: players, removed players, backup and restore, this device
 //   progress parent page for one kid: this week, and each skill's status and most-missed step
 //   kidForm  add or edit a kid
 // Each screen is a function that renders into #app and wires its own events.
@@ -34,7 +36,7 @@ MG.screens = (() => {
           <div class="empty">
             <div class="big" aria-hidden="true">👋</div>
             <h2>No players yet</h2>
-            <p class="muted">Grown-ups: press and hold the ⚙️ button for 3 seconds to add players.</p>
+            <p class="muted">Grown-ups: press and hold the ⚙️ button for 3 seconds to add players, or to restore a backup.</p>
           </div>`}
       </div>`);
 
@@ -55,8 +57,7 @@ MG.screens = (() => {
       </div>`;
   }
 
-  // Press and hold for 3 seconds: a speed bump to keep a 6-year-old out of the
-  // settings, not security. Works with touch, mouse, and Enter or Space.
+  // Press and hold for 3 seconds, then the parent PIN. Works with touch, mouse, and Enter or Space.
   function wireGear() {
     const gear = $('#gear');
     const hint = $('#gear-hint');
@@ -72,7 +73,7 @@ MG.screens = (() => {
       timer = setTimeout(() => {
         timer = null;
         opened = true;
-        MG.app.go('parent');
+        MG.app.go('pin');
       }, HOLD_MS);
     };
     const stop = () => {
@@ -200,7 +201,7 @@ MG.screens = (() => {
         <div class="topbar">
           <button class="icon-btn" id="back" aria-label="Back to players">←</button>
           <div class="hello">
-            ${avatarHtml(k.avatar, 'sm')}
+            <button class="avatar-btn" id="my-avatar" aria-label="Change my picture">${avatarHtml(k.avatar, 'sm')}<span class="pen" aria-hidden="true">🎨</span></button>
             <div>
               <h1>Hi, ${esc(k.display_name)}!</h1>
               <div class="muted">${esc(band.name)}<span class="band-curriculum"> · ${esc(band.curriculum)}</span></div>
@@ -217,6 +218,7 @@ MG.screens = (() => {
 
     $('#back').onclick = () => MG.app.go('who');
     $('#change-grade').onclick = () => MG.app.go('grade', { kidId: k.id });
+    $('#my-avatar').onclick = () => MG.app.go('avatar', { kidId: k.id, band: bandId });
     $('#stickers').onclick = () => MG.app.go('stickers', { kidId: k.id, band: bandId });
     const sp = $('#speak');
     if (sp) sp.onclick = () => MG.ui.speak(`Hi ${k.display_name}! ${greeting}`);
@@ -225,10 +227,169 @@ MG.screens = (() => {
     });
   }
 
+  // ---------------- Pick my picture ----------------
+  // Kids change their own avatar here, so nobody needs the parent page for it.
+  // Pictures other players use are left out, so two players never look the same.
+  async function avatar({ kidId, band }) {
+    const kids = await MG.storage.listKids();
+    const k = kids.find((x) => x.id === kidId);
+    if (!k) return MG.app.go('who');
+    MG.sound.forKid(k);
+    const taken = new Set(kids.filter((x) => x.id !== kidId).map((x) => x.avatar));
+    const cells = MG.avatars.LIST.filter((a) => a.id === k.avatar || !taken.has(a.id)).map((a) => `
+      <button class="avatar-opt ${a.id === k.avatar ? 'on' : ''}" data-avatar="${a.id}" style="background:${a.color}" aria-label="${a.id}" aria-pressed="${a.id === k.avatar}">${a.emoji}</button>`).join('');
+    render(`
+      <div class="screen">
+        <div class="topbar">
+          <button class="icon-btn" id="back" aria-label="Back to the skill map">←</button>
+          <h1>Pick your picture</h1>
+          ${MG.ui.playersBtn()}
+        </div>
+        <div class="note">Your stars and stickers stay the same.</div>
+        <div class="panel avatar-pick">${cells}</div>
+      </div>`);
+    const back = () => MG.app.go('kid', { kidId, band });
+    $('#back').onclick = back;
+    $$('[data-avatar]').forEach((b) => {
+      b.onclick = async () => {
+        if (b.dataset.avatar !== k.avatar) await MG.storage.saveKid({ ...k, avatar: b.dataset.avatar });
+        back();
+      };
+    });
+  }
+
+  // ---------------- Parent PIN ----------------
+  // mode 'enter' types the PIN; 'new' chooses one (typed twice). The first time,
+  // and once a forgotten PIN's wait is over, it goes straight to 'new'.
+  const PIN_TRIES = 5;
+  const PIN_WAIT_MS = 30000;
+  let pinMisses = 0;
+  let pinWaitUntil = 0;
+
+  async function pin({ change = false } = {}) {
+    MG.sound.forKid(null);
+    const { PIN_LENGTH, RESET_HOURS } = MG.safety;
+    const saved = await MG.storage.getMeta('parent_pin');
+    const asked = await MG.storage.getMeta('pin_reset_asked_at');
+    let hoursLeft = MG.safety.resetHoursLeft(asked, MG.util.nowIso());
+    const mode = change || !MG.safety.validPin(saved) || hoursLeft === 0 ? 'new' : 'enter';
+    let typed = '';
+    let first = null; // the new PIN, while it is typed a second time
+    let msg = '';
+
+    const leave = () => MG.app.go(change ? 'parent' : 'who');
+
+    function draw() {
+      const title = mode === 'enter' ? 'Parent PIN' : first ? 'Type it once more' : 'Choose a parent PIN';
+      const text = mode === 'enter'
+        ? 'Grown-ups only. Type your PIN to open the parent page.'
+        : first ? `Type the same ${PIN_LENGTH} numbers again.`
+          : `Grown-ups: pick ${PIN_LENGTH} numbers the kids won’t guess. The parent page asks for them from now on, on this device.`;
+      const dots = Array.from({ length: PIN_LENGTH }, (_, i) => `<span class="pin-dot ${i < typed.length ? 'on' : ''}"></span>`).join('');
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((x) => {
+        if (!x) return '<span></span>';
+        if (x === 'del') return '<button class="key fn" data-pin="del" aria-label="Delete">⌫</button>';
+        return `<button class="key" data-pin="${x}">${x}</button>`;
+      }).join('');
+      const forgot = mode !== 'enter' ? '' : hoursLeft
+        ? `<p class="muted center">You can choose a new PIN in about ${hoursLeft} ${hoursLeft === 1 ? 'hour' : 'hours'}. Typing the old PIN cancels this.</p>`
+        : '<div class="actions center"><button class="btn ghost" id="forgot">Forgot the PIN?</button></div>';
+      render(`
+        <div class="screen">
+          <div class="topbar">
+            <button class="icon-btn" id="back" aria-label="Back">←</button>
+            <h1>${title}</h1>
+          </div>
+          <section class="panel pin-panel">
+            <p class="center">${text}</p>
+            <div class="pin-dots" role="img" aria-label="${typed.length} of ${PIN_LENGTH} numbers typed">${dots}</div>
+            <p class="pin-msg" role="status">${esc(msg)}</p>
+            <div class="keypad">${keys}</div>
+            ${forgot}
+          </section>
+        </div>`);
+      $('#back').onclick = leave;
+      $$('[data-pin]').forEach((b) => { b.onclick = () => press(b.dataset.pin); });
+      const f = $('#forgot');
+      if (f) f.onclick = askReset;
+    }
+
+    function press(x) {
+      if (typed.length >= PIN_LENGTH) return; // the last number is being checked
+      msg = '';
+      typed = x === 'del' ? typed.slice(0, -1) : typed + x;
+      draw();
+      if (typed.length === PIN_LENGTH) setTimeout(submit, 120); // let the last dot show
+    }
+
+    async function submit() {
+      if (MG.app.state.screen !== 'pin') return;
+      const value = typed;
+      typed = '';
+      if (mode === 'enter') {
+        const wait = Math.ceil((pinWaitUntil - Date.now()) / 1000);
+        if (wait > 0) {
+          msg = `Too many tries. Wait ${wait} seconds.`;
+          return draw();
+        }
+        if (value !== saved) {
+          pinMisses += 1;
+          msg = 'That’s not the PIN.';
+          if (pinMisses >= PIN_TRIES) {
+            pinMisses = 0;
+            pinWaitUntil = Date.now() + PIN_WAIT_MS;
+            msg = `Too many tries. Wait ${PIN_WAIT_MS / 1000} seconds.`;
+          }
+          return draw();
+        }
+        pinMisses = 0;
+        if (asked) await MG.storage.deleteMeta('pin_reset_asked_at');
+        return MG.app.go('parent', asked ? { notice: { kind: 'warn', text: `Someone tapped “Forgot the PIN?” on ${MG.util.formatDate(asked)}. Your PIN stays the same.` } } : {});
+      }
+      if (!first) {
+        first = value;
+        return draw();
+      }
+      if (value !== first) {
+        first = null;
+        msg = 'Those didn’t match. Choose a PIN again.';
+        return draw();
+      }
+      await MG.storage.setMeta('parent_pin', value);
+      await MG.storage.deleteMeta('pin_reset_asked_at');
+      pinMisses = 0;
+      pinWaitUntil = 0;
+      MG.app.go('parent', { notice: { kind: 'ok', text: 'Your parent PIN is saved on this device.' } });
+    }
+
+    async function askReset() {
+      const ok = await confirm({
+        title: 'Forgot the PIN?',
+        body: `You can choose a new PIN ${RESET_HOURS} hours from now. The wait keeps kids from changing it. The players and their progress stay as they are.`,
+        ok: 'Start the wait',
+      });
+      if (!ok || MG.app.state.screen !== 'pin') return;
+      await MG.storage.setMeta('pin_reset_asked_at', MG.util.nowIso());
+      MG.app.go('pin');
+    }
+
+    const onKey = (e) => {
+      if (!$('#modal').hidden) return;
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === 'Backspace') press('del');
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
+    MG.app.onLeave(() => document.removeEventListener('keydown', onKey));
+    draw();
+  }
+
   // ---------------- Parent page ----------------
   async function parent({ notice } = {}) {
     MG.sound.forKid(null);
     const kids = await MG.storage.listKids();
+    const removed = await MG.storage.listRemovedKids();
     const lastBackup = await MG.storage.getMeta('last_backup_at');
     const deviceName = await MG.storage.getMeta('device_name', '');
     const persisted = await MG.storage.isPersisted();
@@ -245,6 +406,19 @@ MG.screens = (() => {
         <button class="btn" data-progress="${esc(k.id)}">Progress</button>
         <button class="btn secondary" data-edit="${esc(k.id)}">Edit</button>
       </div>`).join('');
+
+    const removedRows = removed.map((k) => {
+      const days = Math.max(1, MG.safety.daysLeft(k.removed_at, now));
+      return `
+      <div class="row">
+        ${avatarHtml(k.avatar, 'sm')}
+        <div class="grow">
+          <div class="title">${esc(k.display_name)}</div>
+          <div class="muted small">Removed ${esc(MG.util.formatDate(k.removed_at))} · deleted for good in ${days} ${days === 1 ? 'day' : 'days'}</div>
+        </div>
+        <button class="btn" data-bring-back="${esc(k.id)}">Bring back</button>
+      </div>`;
+    }).join('');
 
     let persistText;
     if (persisted === true) persistText = 'Protected: the browser won’t clear the game’s data to free up space.';
@@ -274,8 +448,17 @@ MG.screens = (() => {
         <section class="panel">
           <h2>Players</h2>
           ${kids.length ? kidRows : '<p class="muted">No players on this device yet.</p>'}
-          <div class="actions"><button class="btn" id="add">＋ Add a player</button></div>
+          <div class="actions">
+            <button class="btn" id="add">＋ Add a player</button>
+            <button class="btn secondary" id="change-pin">Change parent PIN</button>
+          </div>
         </section>
+        ${removed.length ? `
+        <section class="panel">
+          <h2>Removed players</h2>
+          <p class="muted">Bringing a player back brings back all their progress.</p>
+          ${removedRows}
+        </section>` : ''}
 
         <section class="panel">
           <h2>Backup and restore</h2>
@@ -306,6 +489,13 @@ MG.screens = (() => {
 
     $('#done').onclick = () => MG.app.go('who');
     $('#add').onclick = () => MG.app.go('kidForm', {});
+    $('#change-pin').onclick = () => MG.app.go('pin', { change: true });
+    $$('[data-bring-back]').forEach((b) => {
+      b.onclick = async () => {
+        const k = await MG.storage.bringBackKid(b.dataset.bringBack);
+        MG.app.go('parent', { notice: { kind: 'ok', text: k ? `${k.display_name} is back, with all their progress.` : 'That player is no longer on this device.' } });
+      };
+    });
     $$('[data-edit]').forEach((b) => { b.onclick = () => MG.app.go('kidForm', { kidId: b.dataset.edit }); });
     $$('[data-progress]').forEach((b) => { b.onclick = () => MG.app.go('progress', { kidId: b.dataset.progress }); });
     $('#backup').onclick = downloadBackup;
@@ -573,16 +763,16 @@ MG.screens = (() => {
       rm.onclick = async () => {
         const ok = await confirm({
           title: `Remove ${existing.display_name}?`,
-          body: `This deletes ${existing.display_name} and all of their progress on this device. It can’t be undone, unless you restore a backup file.`,
+          body: `${existing.display_name} disappears from “Who’s playing?”. You can bring them back from the parent page for ${MG.safety.KEEP_DAYS} days. After that, all of their progress on this device is deleted.`,
           ok: 'Remove',
           danger: true,
         });
         if (!ok) return;
-        await MG.storage.deleteKid(existing.id);
-        MG.app.go('parent', { notice: { text: `Removed ${existing.display_name}.` } });
+        await MG.storage.removeKid(existing.id);
+        MG.app.go('parent', { notice: { text: `Removed ${existing.display_name}. You can bring them back for ${MG.safety.KEEP_DAYS} days.` } });
       };
     }
   }
 
-  return { who, grade, kid, stickers, parent, progress, kidForm };
+  return { who, grade, kid, avatar, stickers, pin, parent, progress, kidForm };
 })();

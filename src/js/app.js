@@ -5,7 +5,7 @@ MG.app = (() => {
   const version = '@@VERSION@@';
   const state = { screen: null, params: {}, session: null };
   // Screens where a kid is playing in one band; a sitting spans all of them.
-  const KID_SCREENS = ['kid', 'stickers', 'skill', 'play'];
+  const KID_SCREENS = ['kid', 'avatar', 'stickers', 'skill', 'play'];
   let leaveHook = null;
 
   // A screen can ask to be told when it is left (to remove key listeners).
@@ -64,6 +64,7 @@ MG.app = (() => {
       }
     });
     MG.pwa.init();
+    MG.storage.purgeRemoved().catch((e) => console.warn('Could not clear old removed players', e));
     go('who');
   }
 
