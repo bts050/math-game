@@ -17,6 +17,7 @@ const SCRIPTS = [
   'js/util.js',
   'js/skills.js',
   'js/avatars.js',
+  'js/safety.js',
   'js/storage.js',
   'js/backup.js',
   'js/progress.js',

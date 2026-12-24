@@ -26,6 +26,7 @@ src/
     util.js             creates MG; uuid, dates, escapeHtml
     skills.js           grade bands and the 19-skill catalogue (curriculum + chapters per skill)
     avatars.js          avatar list (emoji from Unicode 12 or older, no joined emoji, so they show on Android and Windows; new ones at the end)
+    safety.js           rules for bringing removed players back (30 days) and the parent PIN (pure, tested in Node)
     storage.js          IndexedDB: stores, kids, sessions, backup export, merge writes
     backup.js           backup file format, validation, combine rules (pure, tested in Node)
     progress.js         stars, tier moves, solve-mode unlock, mastery, most-missed step (pure, tested in Node)
@@ -47,7 +48,7 @@ src/
     glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, bar model, unit, the rest)
     scratch.js          scratch pad: squared paper to write on with a finger, stylus or mouse, the step or question kept at its top; lives outside #app so redraws keep the writing
     pwa.js              service worker registration, update banner, install prompt
-    screens.js          screens: who's playing, which grade?, kid home (sticker book and streak), sticker book, parent page, a kid's progress, add/edit kid
+    screens.js          screens: who's playing, which grade?, kid home (sticker book and streak), pick your picture, sticker book, parent PIN, parent page, a kid's progress, add/edit kid
     play.js             skill screen (pick a mode) and the play screen that runs any template
     app.js              screen switching, sittings (sessions), boot. Must be last.
 public/                 copied to dist/ as they are
@@ -58,7 +59,7 @@ tools/
   build.js              src/ + public/ → dist/ (one self-contained index.html + companions)
   serve.js              local test server at http://localhost:8080/math-game/
 test/                   node:test tests: backup rules, build output, skill catalogue, progress math,
-                        math words, question pictures, no repeats, story names, fraction word problems, stickers and streaks, the bar engine, and thousands of generated problems per skill and tier
+                        math words, question pictures, removed players and the parent PIN, no repeats, story names, fraction word problems, stickers and streaks, the bar engine, and thousands of generated problems per skill and tier
 .github/workflows/
   ci.yml                build + tests on every pull request
   pages.yml             build + tests + publish dist/ to GitHub Pages on every merge to main
@@ -92,6 +93,9 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 - **No repeats:** `variety.js` rejects a new problem that is the same as, or has the same numbers as, one of the kid's last 40 on that skill (read back from saved attempts, so it holds across sittings), and the same story frame as the last 4. Word-problem templates name their story frame in `data.frame`. A new story frame goes at the end of its list (frame ids are list positions).
 - **Stickers and streak** (`rewards.js`): worked out from saved attempts, never stored. Every 25 stars (all skills, both grades) earns a sticker (76 in `STICKERS`, dogs and rhino first). The sticker earned is recorded on that attempt (`sticker`, its name); attempts from before 2026-12-23 have no `sticker` field and count through the old order (`FIRST_ORDER`), so a sticker once earned never changes, after restores too. New stickers can go anywhere in `STICKERS`; never rename one or change `FIRST_ORDER`. A day with at least 5 finished problems counts toward the streak; missed days pause it and never reset it. The kid home shows both; finishing a problem can pop up "Quick solve unlocked!", "New sticker!" and "N-day streak!" badges, one after another.
 - **Scratch pad:** a ✏️ Scratch pad button sits in the bottom corner of every play screen (both modes, question screen too); on a phone it sits in the question card under 🔊 instead, so it never covers the keypad. It opens squared paper. At the top is the learn step the kid is on (its label, prompt, equation as filled so far, and the nudge if showing), with a button to switch to the whole problem; where there is no step (question screen, Quick solve, the end) it shows the problem. Tools: pencil and two pens, eraser, undo, clear (undo brings it back). The writing stays while the pad is closed and reopened and is wiped for each new problem; it is never saved. Once a stylus touches the paper, finger touches are ignored (a resting hand). Keys typed while it is open do not reach the answer; Escape closes it.
+- **Pick your picture:** a kid taps their own avatar on the kid home to change it (pictures other players use are left out), so nobody needs the parent page for that.
+- **Parent PIN** (`safety.js`): holding the gear for 3 seconds opens the PIN screen, then the parent page. The first time, it asks for a new 4-digit PIN. 5 wrong tries mean a 30-second wait. **Forgot the PIN?** lets a new one be chosen 24 hours later; typing the right PIN cancels that and tells the parent. The PIN is kept in meta as plain digits, per device: it keeps kids out, it is not strong security.
+- **Removing a player** only hides them (`removed_at` on the kid). The parent page lists removed players with **Bring back** for 30 days; after that `purgeRemoved()` deletes them for good when the game opens. Always use `listKids()` (never raw `kids`) for the players on screen.
 - **Sound switch:** each kid has `settings.sound` (on unless false), set on the add/edit player form; screens call `MG.sound.forKid(kid)` (or `null` on shared screens, which keep sound on).
 - **Parent page → Progress** (per kid): the last 7 days (problems, stars, minutes, streak, stickers) and, per ready skill, status (not started, learning, Quick solve open, mastered: 8 of the last 10 Quick solves right first try at the top level), stars, level and the learn step missed most (`STEP_NAMES` in `screens.js` names the step ids).
 - **Stars, tiers, unlocks:** all in `progress.js` (rules at its top). Tier moves happen inside a sitting; `next_tier` on the last attempt is where the kid starts next time.
@@ -112,13 +116,13 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 
 | Store | Key | Fields |
 | --- | --- | --- |
-| kids | id | display_name, avatar, settings {read_aloud, sound, timer}, created_at, updated_at (no grade: chosen each time they play) |
+| kids | id | display_name, avatar, settings {read_aloud, sound, timer}, created_at, updated_at, removed_at (set while a removed player can still be brought back; missing or null otherwise) (no grade: chosen each time they play) |
 | sessions | id | kid_id, band, started_at, ended_at |
 | attempts | id | kid_id, session_id, skill_id, tier, next_tier (tier after this problem's move; where the kid starts next time), mode (process/solve), problem (the whole generated problem, so it can be replayed), steps [{id, wrong, nudges, shown}], setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version (skill@version), sticker (name of the sticker this problem earned, or null; missing on attempts saved before 2026-12-23), created_at |
 | skill_overrides | [kid_id, skill_id] | unlocked, start_tier, updated_at |
-| meta | key | device_name, last_backup_at, last_band:<kid id>, seen_terms:<kid id> (not in backups) |
+| meta | key | device_name, last_backup_at, last_band:<kid id>, seen_terms:<kid id>, parent_pin, pin_reset_asked_at (not in backups) |
 
-Ids are random UUIDs made on the device. Restore combines by id and never deletes (rules at the top of `backup.js`).
+Ids are random UUIDs made on the device. Restore combines by id and never deletes or removes a player; it brings back a removed one if the backup has them (rules at the top of `backup.js`).
 
 ## Build, test and preview
 

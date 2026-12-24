@@ -50,7 +50,7 @@ MG.ui = (() => {
         if (b) done(b.dataset.v === '1');
         else if (e.target === el) done(false);
       };
-      $('button[data-v="1"]', el).focus();
+      $(`button[data-v="${danger ? 0 : 1}"]`, el).focus(); // a stray Enter never confirms something risky
     });
   }
 

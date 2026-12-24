@@ -7,7 +7,10 @@
 //     app_version, data: { kids: [], sessions: [], attempts: [], skill_overrides: [] } }
 //
 // Combining rules (restore never deletes anything):
-//   kids            added if new; an existing kid takes the backup's copy only if it was edited more recently
+//   kids            added if new; an existing kid takes the backup's copy only if it was edited more recently.
+//                   Removed players (removed_at): a restore never removes a player who is on the device,
+//                   and it brings back a removed one if the backup has them as a normal player. One who is
+//                   removed in the backup and new here arrives removed, with the full time to be brought back.
 //   sessions        added if new; an open session on the device takes the backup's ended copy
 //   attempts        added if new; never changed (a played problem is a fact)
 //   skill_overrides newest updated_at wins, matched by kid and skill
@@ -70,7 +73,7 @@ MG.backup = (() => {
 
   // existing and incoming are { kids, sessions, attempts, skill_overrides }.
   // Returns { put: {store: records to write}, counts: {store: {added, updated, same}} }.
-  function planMerge(existing, incoming) {
+  function planMerge(existing, incoming, now = new Date().toISOString()) {
     const put = {};
     const counts = {};
     for (const s of STORES) {
@@ -90,9 +93,20 @@ MG.backup = (() => {
         if (s !== 'kids' && !kidIds.has(r.kid_id)) continue;
         const cur = have.get(keyOf(s, r));
         if (!cur) {
-          put[s].push(r);
+          put[s].push(s === 'kids' && r.removed_at ? { ...r, removed_at: now } : r);
           counts[s].added++;
           have.set(keyOf(s, r), r); // a duplicate inside the file counts once
+          continue;
+        }
+        if (s === 'kids' && !cur.removed_at !== !r.removed_at) {
+          if (r.removed_at) {
+            counts[s].same++; // removed there, still playing here: stays
+          } else {
+            const back = { ...(newer(r.updated_at, cur.updated_at) ? r : cur), removed_at: null, updated_at: now };
+            put[s].push(back);
+            counts[s].updated++;
+            have.set(keyOf(s, r), back);
+          }
           continue;
         }
         let take = false;
