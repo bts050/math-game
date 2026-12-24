@@ -37,6 +37,20 @@ test('a forgotten PIN can be replaced after 24 hours, not before', () => {
   assert.strictEqual(resetHoursLeft(at, '2026-12-02T12:00:00Z'), 0);
 });
 
+test('the note for grown-ups: unprotected first, then a backup that is due', () => {
+  const base = { players: 2, problems: 5, persisted: true, installed: true, lastBackup: '2026-12-20T00:00:00Z', now: '2026-12-24T00:00:00Z' };
+  const note = (x) => MG.safety.saveNotice({ ...base, ...x });
+  assert.strictEqual(note({}), null);
+  assert.strictEqual(note({ players: 0, persisted: false }), null);
+  assert.strictEqual(note({ persisted: false, installed: false }), 'unprotected');
+  assert.strictEqual(note({ persisted: false }), null, 'installed with a fresh backup is fine');
+  assert.strictEqual(note({ persisted: false, lastBackup: null }), 'unprotected');
+  assert.strictEqual(note({ lastBackup: null }), 'backup');
+  assert.strictEqual(note({ lastBackup: '2026-12-01T00:00:00Z' }), 'backup');
+  assert.strictEqual(note({ lastBackup: null, problems: 0 }), null, 'nothing to back up yet');
+  assert.strictEqual(note({ persisted: null }), null, 'the browser does not say');
+});
+
 const NOW = '2026-12-24T00:00:00Z';
 const kid = (extra = {}) => ({ id: 'a', display_name: 'A', updated_at: '2026-12-01T00:00:00Z', ...extra });
 const only = (k) => ({ kids: [k], sessions: [], attempts: [], skill_overrides: [] });

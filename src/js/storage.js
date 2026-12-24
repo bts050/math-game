@@ -10,7 +10,8 @@
 //   meta            keyPath key        device settings: device_name, last_backup_at,
 //                                      last_band:<kid id> (grade last picked, this device only),
 //                                      seen_terms:<kid id> (math words already introduced),
-//                                      parent_pin, pin_reset_asked_at (see safety.js)
+//                                      parent_pin, pin_reset_asked_at (see safety.js),
+//                                      draft:<kid id> (the problem they are part-way through, see play.js)
 //
 // To change the schema: bump DB_VERSION, add an `if (old < N)` block in
 // upgrade(), and keep old data readable. Never delete a store that may hold
@@ -48,12 +49,16 @@ MG.storage = (() => {
       req.onsuccess = () => {
         const db = req.result;
         // Another tab opened a newer version: close so it can upgrade.
-        db.onversionchange = () => db.close();
+        db.onversionchange = () => { db.close(); dbPromise = null; };
+        // The browser closed it (it can, when a tablet is short of memory):
+        // the next read or save opens it again.
+        db.onclose = () => { dbPromise = null; };
         resolve(db);
       };
       req.onerror = () => reject(req.error);
       req.onblocked = () => reject(new Error('Close other tabs of the game and try again.'));
     });
+    dbPromise.catch(() => { dbPromise = null; }); // a failed open can be tried again
     return dbPromise;
   }
 
@@ -160,6 +165,7 @@ MG.storage = (() => {
     tx.objectStore('kids').delete(kidId);
     tx.objectStore('meta').delete(`last_band:${kidId}`);
     tx.objectStore('meta').delete(`seen_terms:${kidId}`);
+    tx.objectStore('meta').delete(`draft:${kidId}`);
     for (const store of ['sessions', 'attempts', 'skill_overrides']) {
       const idx = tx.objectStore(store).index('kid_id');
       idx.openKeyCursor(IDBKeyRange.only(kidId)).onsuccess = (e) => {
@@ -174,8 +180,20 @@ MG.storage = (() => {
   }
 
   // ---- attempts and overrides ----
-  function saveAttempt(attempt) {
-    return put('attempts', attempt);
+  // Saves a finished problem and drops its draft together, so a problem can
+  // never be both finished and waiting to be finished.
+  async function saveAttempt(attempt) {
+    const db = await open();
+    const tx = db.transaction(['attempts', 'meta'], 'readwrite');
+    tx.objectStore('attempts').put(attempt);
+    tx.objectStore('meta').delete(`draft:${attempt.kid_id}`);
+    await txDone(tx);
+    return attempt;
+  }
+
+  async function countAttempts() {
+    const db = await open();
+    return reqP(db.transaction('attempts').objectStore('attempts').count());
   }
 
   async function attemptsFor(kidId, skillId) {
@@ -229,6 +247,14 @@ MG.storage = (() => {
     }
   }
 
+  // Asks once each time the game opens. Browsers say yes more readily once the
+  // game is installed or played often, so a no is asked again next time.
+  let asking = null;
+  function protect() {
+    if (!asking) asking = requestPersistence();
+    return asking;
+  }
+
   async function isPersisted() {
     try {
       if (!navigator.storage || !navigator.storage.persisted) return null;
@@ -242,9 +268,9 @@ MG.storage = (() => {
     DB_VERSION, DATA_STORES, open,
     getMeta, setMeta, deleteMeta,
     listKids, saveKid, listRemovedKids, removeKid, bringBackKid, purgeRemoved, getAllByKid,
-    saveAttempt, attemptsFor, getOverride,
+    saveAttempt, countAttempts, attemptsFor, getOverride,
     startSession, endSession,
     exportAll, applyMerge,
-    requestPersistence, isPersisted,
+    requestPersistence, protect, isPersisted,
   };
 })();

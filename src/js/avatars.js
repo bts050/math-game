@@ -60,6 +60,19 @@ MG.avatars = (() => {
     { id: 'rainbow', emoji: '🌈', color: '#e3effc' },
     { id: 'donut', emoji: '🍩', color: '#fbdce8' },
     { id: 'pizza', emoji: '🍕', color: '#ffecb8' },
+    { id: 'volleyball', emoji: '🏐', color: '#cfe0fb' },
+    { id: 'hockey', emoji: '🏒', color: '#d8eef8' },
+    { id: 'baseball', emoji: '⚾', color: '#d2ecc4' },
+    { id: 'basketball', emoji: '🏀', color: '#e6dcf2' },
+    { id: 'football', emoji: '🏈', color: '#d6f0c8' },
+    { id: 'tennis', emoji: '🎾', color: '#cbe3f6' },
+    { id: 'softball', emoji: '🥎', color: '#f6d6e6' },
+    { id: 'lacrosse', emoji: '🥍', color: '#ffe7c2' },
+    { id: 'ping_pong', emoji: '🏓', color: '#d9f2d0' },
+    { id: 'bowling', emoji: '🎳', color: '#fff0a8' },
+    { id: 'golf', emoji: '⛳', color: '#dff0fb' },
+    { id: 'skateboard', emoji: '🛹', color: '#fbdce8' },
+    { id: 'skis', emoji: '🎿', color: '#dcd9f7' },
   ];
 
   function byId(id) {
