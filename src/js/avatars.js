@@ -47,6 +47,19 @@ MG.avatars = (() => {
     { id: 'dragon', emoji: '🐲', color: '#d4efc4' },
     { id: 'butterfly', emoji: '🦋', color: '#d8e4fb' },
     { id: 'alien', emoji: '👽', color: '#d9f2d0' },
+    { id: 'bone', emoji: '🦴', color: '#cfe0fb' },
+    { id: 'paws', emoji: '🐾', color: '#fbe0c8' },
+    { id: 'wolf', emoji: '🐺', color: '#dbe2ea' },
+    { id: 'raccoon', emoji: '🦝', color: '#e2e6d8' },
+    { id: 'kangaroo', emoji: '🦘', color: '#f6e2c4' },
+    { id: 'long_neck', emoji: '🦕', color: '#d3ecdf' },
+    { id: 'ladybug', emoji: '🐞', color: '#dcf0c9' },
+    { id: 'crab', emoji: '🦀', color: '#cfe9f5' },
+    { id: 'rocket', emoji: '🚀', color: '#dcd9f7' },
+    { id: 'soccer_ball', emoji: '⚽', color: '#cdeec0' },
+    { id: 'rainbow', emoji: '🌈', color: '#e3effc' },
+    { id: 'donut', emoji: '🍩', color: '#fbdce8' },
+    { id: 'pizza', emoji: '🍕', color: '#ffecb8' },
   ];
 
   function byId(id) {
