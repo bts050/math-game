@@ -39,6 +39,8 @@ src/
       shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
       g1_missing.js     Missing numbers and + or −
+      g1_make10.js      Add: count on and make 10 (count on 1, 2 or 3; make 10 with a number bond; two of three numbers that make 10; make the next ten, 47 + 5)
+      g1_from10.js      Subtract: count back and from 10 (count back; enough ones? if not, split off a 10 and take away from it; 52 − 7 too)
       g1_compare.js     Comparing with bars (who has more, pick the bar model, how many more/fewer, find the bigger or smaller number)
       g5_units.js       Units method (bar model, then the book's "5 units → …, 1 unit → …" scaffold)
       g5_fractions.js   Fraction word problems (draw the units, re-split only the rest, find 1 part; forward and backward; scoops)

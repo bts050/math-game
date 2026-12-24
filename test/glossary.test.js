@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g5_units.js',
-  'js/templates/g1_missing.js', 'js/templates/g5_fractions.js', 'js/templates/g5_longdiv.js', 'js/glossary.js']);
+  'js/templates/g1_missing.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g5_fractions.js', 'js/templates/g5_longdiv.js', 'js/glossary.js']);
 const G = MG.glossary;
 
 test('finds words, plurals and two-word terms, in order', () => {
