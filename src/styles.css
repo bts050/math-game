@@ -327,6 +327,10 @@ button.reward { cursor: pointer; }
 .note.ok { background: var(--green-soft); color: #1d6b3d; }
 .note.err { background: var(--red-soft); color: #8a2626; }
 
+.save-note { margin-top: 28px; text-align: center; font-weight: 500; }
+.keep-going { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.keep-going .grow { flex: 1; min-width: 180px; }
+
 /* ---------- parent page ---------- */
 .panel {
   background: var(--card);

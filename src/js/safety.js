@@ -9,7 +9,11 @@
 // login to reset it, so a forgotten PIN can be replaced RESET_HOURS after asking
 // (meta `pin_reset_asked_at`). Typing the right PIN cancels that.
 
+//
+// saveNotice() decides which note for grown-ups "Who's playing?" shows.
+
 MG.safety = (() => {
+  const BACKUP_REMINDER_DAYS = 14;
   const KEEP_DAYS = 30;
   const PIN_LENGTH = 4;
   const RESET_HOURS = 24;
@@ -36,5 +40,17 @@ MG.safety = (() => {
     return Math.min(RESET_HOURS, Math.max(0, Math.ceil(left)));
   }
 
-  return { KEEP_DAYS, PIN_LENGTH, RESET_HOURS, isRemoved, daysLeft, expired, validPin, resetHoursLeft };
+  const backupDue = (lastBackup, now) => !lastBackup || MG.util.daysBetween(lastBackup, now) > BACKUP_REMINDER_DAYS;
+
+  // 'unprotected': the browser may clear the saves, or this is a private tab.
+  // 'backup': the saves are only on this device and it's time for a copy.
+  // persisted is null when the browser doesn't say.
+  function saveNotice({ players, problems, persisted, installed, lastBackup, now }) {
+    if (!players) return null;
+    const due = problems > 0 && backupDue(lastBackup, now);
+    if (persisted === false && (!installed || due)) return 'unprotected';
+    return due ? 'backup' : null;
+  }
+
+  return { BACKUP_REMINDER_DAYS, backupDue, saveNotice, KEEP_DAYS, PIN_LENGTH, RESET_HOURS, isRemoved, daysLeft, expired, validPin, resetHoursLeft };
 })();

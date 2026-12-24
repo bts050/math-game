@@ -13,7 +13,6 @@
 MG.screens = (() => {
   const { $, $$, esc, render, toast, confirm, avatarHtml } = MG.ui;
   const HOLD_MS = 3000;
-  const BACKUP_REMINDER_DAYS = 14;
 
   // ---------------- Who's playing ----------------
   async function who() {
@@ -38,12 +37,36 @@ MG.screens = (() => {
             <h2>No players yet</h2>
             <p class="muted">Grown-ups: press and hold the ⚙️ button for 3 seconds to add players, or to restore a backup.</p>
           </div>`}
+        <div class="note warn save-note" id="save-note" hidden></div>
       </div>`);
 
     $$('[data-kid]').forEach((b) => {
       b.onclick = () => MG.app.go('grade', { kidId: b.dataset.kid });
     });
     wireGear();
+    showSaveNote(kids.length);
+  }
+
+  // A note for grown-ups when the saves aren't protected or a backup is due.
+  async function showSaveNote(players) {
+    if (!players) return;
+    await MG.storage.protect();
+    const installed = MG.pwa.isStandalone();
+    const kind = MG.safety.saveNotice({
+      players,
+      problems: await MG.storage.countAttempts(),
+      persisted: await MG.storage.isPersisted(),
+      installed,
+      lastBackup: await MG.storage.getMeta('last_backup_at'),
+      now: MG.util.nowIso(),
+    });
+    const el = $('#save-note');
+    if (!kind || !el) return;
+    const how = 'Hold the ⚙️ for 3 seconds to save a backup.';
+    el.textContent = kind === 'backup' ? `Grown-ups: it’s time to back up the kids’ progress. ${how}`
+      : installed ? `Grown-ups: the browser could clear the kids’ progress if this device runs out of space. ${how}`
+        : `Grown-ups: progress isn’t protected here. Play from the game’s home-screen icon, and never in a private (incognito) tab, which forgets everything when it closes. ${how}`;
+    el.hidden = false;
   }
 
   function gearHtml() {
@@ -182,6 +205,8 @@ MG.screens = (() => {
     const all = await MG.storage.getAllByKid('attempts', k.id);
     const book = MG.rewards.book(all);
     const st = MG.rewards.streak(all, MG.rewards.dayKey(MG.util.nowIso()));
+    const draft = await MG.play.draftFor(k.id);
+    const unfinished = draft && draft.band === bandId ? draft : null;
     const rewards = `
       <div class="reward-bar">
         <button class="reward" id="stickers">
@@ -212,12 +237,17 @@ MG.screens = (() => {
           ${MG.ui.playersBtn()}
         </div>
         ${rewards}
-        <div class="note">${greeting}</div>
+        ${unfinished ? `
+        <div class="note keep-going">
+          <span class="grow">You have a problem to finish: <b>${esc(MG.skills.byId(unfinished.skillId).name)}</b></span>
+          <button class="btn" id="keep-going">Keep going ▶</button>
+        </div>` : `<div class="note">${greeting}</div>`}
         <div class="skill-grid">${tiles}</div>
       </div>`);
 
     $('#back').onclick = () => MG.app.go('who');
     $('#change-grade').onclick = () => MG.app.go('grade', { kidId: k.id });
+    if (unfinished) $('#keep-going').onclick = () => MG.app.go('play', { kidId: k.id, band: bandId, skillId: unfinished.skillId, mode: unfinished.mode, tier: unfinished.tier });
     $('#my-avatar').onclick = () => MG.app.go('avatar', { kidId: k.id, band: bandId });
     $('#stickers').onclick = () => MG.app.go('stickers', { kidId: k.id, band: bandId });
     const sp = $('#speak');
@@ -393,7 +423,7 @@ MG.screens = (() => {
     const deviceName = await MG.storage.getMeta('device_name', '');
     const persisted = await MG.storage.isPersisted();
     const now = MG.util.nowIso();
-    const backupDue = kids.length > 0 && (!lastBackup || MG.util.daysBetween(lastBackup, now) > BACKUP_REMINDER_DAYS);
+    const backupDue = kids.length > 0 && MG.safety.backupDue(lastBackup, now);
 
     const kidRows = kids.map((k) => `
       <div class="row">
@@ -421,7 +451,7 @@ MG.screens = (() => {
 
     let persistText;
     if (persisted === true) persistText = 'Protected: the browser won’t clear the game’s data to free up space.';
-    else if (persisted === false) persistText = 'Not protected yet. Installing the game to the home screen usually fixes this.';
+    else if (persisted === false) persistText = 'Not protected yet. Installing the game to the home screen usually fixes this. In a private (incognito) tab, everything is lost when it closes.';
     else persistText = 'This browser doesn’t say whether the data is protected.';
 
     let installHtml = '';
@@ -465,9 +495,10 @@ MG.screens = (() => {
           <p class="muted">Progress is saved only on this device. A backup file holds every player and all their progress. Restoring adds what this device doesn’t have yet, so you can also use it to combine the tablet’s and the phone’s progress. Nothing is ever counted twice.</p>
           <p><b>Last backup:</b> ${lastBackup ? esc(MG.util.formatDate(lastBackup)) : 'never'}</p>
           <div class="actions">
-            <button class="btn" id="backup">Download backup</button>
+            ${shareFile('{}', 'test.json') ? '<button class="btn" id="share">Send backup to Drive, email…</button>' : ''}
+            <button class="btn ${shareFile('{}', 'test.json') ? 'secondary' : ''}" id="backup">Download backup</button>
             <button class="btn secondary" id="restore">Restore from a file</button>
-            <input type="file" id="restore-file" accept=".json,application/json" hidden>
+            <input type="file" id="restore-file" accept=".json,.txt,application/json,text/plain" hidden>
           </div>
         </section>
 
@@ -498,6 +529,7 @@ MG.screens = (() => {
     $$('[data-edit]').forEach((b) => { b.onclick = () => MG.app.go('kidForm', { kidId: b.dataset.edit }); });
     $$('[data-progress]').forEach((b) => { b.onclick = () => MG.app.go('progress', { kidId: b.dataset.progress }); });
     $('#backup').onclick = downloadBackup;
+    if ($('#share')) $('#share').onclick = shareBackup;
     $('#restore').onclick = () => $('#restore-file').click();
     $('#restore-file').onchange = (e) => restoreFromFile(e.target.files[0]);
     $('#device-name').onchange = async (e) => {
@@ -526,24 +558,50 @@ MG.screens = (() => {
     }
   }
 
-  async function downloadBackup() {
+  async function makeBackup() {
     const now = MG.util.nowIso();
     const deviceName = await MG.storage.getMeta('device_name', '');
     const data = await MG.storage.exportAll();
     const file = MG.backup.build(data, {
       schemaVersion: MG.storage.DB_VERSION, deviceName, appVersion: MG.app.version, now,
     });
-    const blob = new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' });
+    return { now, name: MG.backup.fileName(now, deviceName), text: JSON.stringify(file, null, 1) };
+  }
+
+  // A File this browser can hand to another app, or null. Some browsers share
+  // text files but not .json, so the same backup can go out as .json.txt.
+  function shareFile(text, name) {
+    if (!navigator.canShare || !navigator.share) return null;
+    const tries = [new File([text], name, { type: 'application/json' }), new File([text], `${name}.txt`, { type: 'text/plain' })];
+    return tries.find((f) => navigator.canShare({ files: [f] })) || null;
+  }
+
+  // Opens the device's share sheet, so the backup leaves the device in one go.
+  async function shareBackup() {
+    const { now, name, text } = await makeBackup();
+    try {
+      await navigator.share({ files: [shareFile(text, name)], title: 'Math Game backup' });
+    } catch (e) {
+      if (e.name !== 'AbortError') toast('Sending didn’t work. Use Download backup instead.', 4000);
+      return; // closed without sending: still not backed up
+    }
+    await MG.storage.setMeta('last_backup_at', now);
+    parent({ notice: { kind: 'ok', text: 'Backup sent. Check that it arrived where you sent it.' } });
+  }
+
+  async function downloadBackup() {
+    const { now, name, text } = await makeBackup();
+    const blob = new Blob([text], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = MG.backup.fileName(now, deviceName);
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     await MG.storage.setMeta('last_backup_at', now);
-    parent({ notice: { kind: 'ok', text: `Backup saved as ${a.download}. Keep it somewhere safe, like Google Drive or email to yourself.` } });
+    parent({ notice: { kind: 'ok', text: `Backup saved as ${a.download}. It is still on this device: copy it to Google Drive or email it to yourself.` } });
   }
 
   async function restoreFromFile(file) {
@@ -552,7 +610,7 @@ MG.screens = (() => {
     try {
       obj = JSON.parse(await file.text());
     } catch (e) {
-      return parent({ notice: { kind: 'err', text: 'That file could not be read. Choose a math game backup file (.json).' } });
+      return parent({ notice: { kind: 'err', text: 'That file could not be read. Choose a math game backup file (.json or .json.txt).' } });
     }
     const v = MG.backup.validate(obj, { maxSchemaVersion: MG.storage.DB_VERSION });
     if (!v.ok) return parent({ notice: { kind: 'err', text: v.error } });

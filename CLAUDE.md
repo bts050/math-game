@@ -26,7 +26,7 @@ src/
     util.js             creates MG; uuid, dates, escapeHtml
     skills.js           grade bands and the 19-skill catalogue (curriculum + chapters per skill)
     avatars.js          avatar list (emoji from Unicode 12 or older, no joined emoji, so they show on Android and Windows; new ones at the end)
-    safety.js           rules for bringing removed players back (30 days) and the parent PIN (pure, tested in Node)
+    safety.js           rules for bringing removed players back (30 days), the parent PIN and the grown-ups' note about unprotected saves or a due backup (pure, tested in Node)
     storage.js          IndexedDB: stores, kids, sessions, backup export, merge writes
     backup.js           backup file format, validation, combine rules (pure, tested in Node)
     progress.js         stars, tier moves, solve-mode unlock, mastery, most-missed step (pure, tested in Node)
@@ -50,6 +50,7 @@ src/
     pwa.js              service worker registration, update banner, install prompt
     screens.js          screens: who's playing, which grade?, kid home (sticker book and streak), pick your picture, sticker book, parent PIN, parent page, a kid's progress, add/edit kid
     play.js             skill screen (pick a mode) and the play screen that runs any template
+    back.js             the device's Back (Android back swipe): goes one screen back inside the game, asks before leaving a problem
     app.js              screen switching, sittings (sessions), boot. Must be last.
 public/                 copied to dist/ as they are
   sw.js                 service worker (its @@VERSION@@ is stamped at build time)
@@ -93,6 +94,10 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 - **No repeats:** `variety.js` rejects a new problem that is the same as, or has the same numbers as, one of the kid's last 40 on that skill (read back from saved attempts, so it holds across sittings), and the same story frame as the last 4. Word-problem templates name their story frame in `data.frame`. A new story frame goes at the end of its list (frame ids are list positions).
 - **Stickers and streak** (`rewards.js`): worked out from saved attempts, never stored. Every 25 stars (all skills, both grades) earns a sticker (76 in `STICKERS`, dogs and rhino first). The sticker earned is recorded on that attempt (`sticker`, its name); attempts from before 2026-12-23 have no `sticker` field and count through the old order (`FIRST_ORDER`), so a sticker once earned never changes, after restores too. New stickers can go anywhere in `STICKERS`; never rename one or change `FIRST_ORDER`. A day with at least 5 finished problems counts toward the streak; missed days pause it and never reset it. The kid home shows both; finishing a problem can pop up "Quick solve unlocked!", "New sticker!" and "N-day streak!" badges, one after another.
 - **Scratch pad:** a ✏️ Scratch pad button sits in the bottom corner of every play screen (both modes, question screen too); on a phone it sits in the question card under 🔊 instead, so it never covers the keypad. It opens squared paper. At the top is the learn step the kid is on (its label, prompt, equation as filled so far, and the nudge if showing), with a button to switch to the whole problem; where there is no step (question screen, Quick solve, the end) it shows the problem. Tools: pencil and two pens, eraser, undo, clear (undo brings it back). The writing stays while the pad is closed and reopened and is wiped for each new problem; it is never saved. Once a stylus touches the paper, finger touches are ignored (a resting hand). Keys typed while it is open do not reach the answer; Escape closes it.
+- **Back swipe** (`back.js`): goes one screen back, like the ← button, instead of leaving the game; part-way through a problem it asks "Stop playing?" first. A new screen needs a `#back`, `#cancel` or `#done` button for this to work.
+- **Unfinished problem** (draft, in `play.js`): once a kid has started a problem it is saved after every tap. It comes back through **Keep going** on the kid home, or by opening the same skill and mode, also after the game was closed. One per kid; finishing the problem drops it in the same transaction that saves the attempt. A draft from another template `VERSION` is ignored.
+- **Protecting saves:** the game asks the browser for persistent storage every time it opens. "Who's playing?" shows grown-ups a note when that is refused (always the case in a private tab) or a backup is over 14 days old. The parent page can send the backup through the device's share sheet (`navigator.share`), as well as download it.
+- **Star count while playing** is the kid's total for that skill, not just this sitting, so it never seems to drop to 0.
 - **Pick your picture:** a kid taps their own avatar on the kid home to change it (every picture is offered, also ones other players use), so nobody needs the parent page for that.
 - **Parent PIN** (`safety.js`): holding the gear for 3 seconds opens the PIN screen, then the parent page. The first time, it asks for a new 4-digit PIN. 5 wrong tries mean a 30-second wait. **Forgot the PIN?** lets a new one be chosen 24 hours later; typing the right PIN cancels that and tells the parent. The PIN is kept in meta as plain digits, per device: it keeps kids out, it is not strong security.
 - **Removing a player** only hides them (`removed_at` on the kid). The parent page lists removed players with **Bring back** for 30 days; after that `purgeRemoved()` deletes them for good when the game opens. Always use `listKids()` (never raw `kids`) for the players on screen.
@@ -120,7 +125,7 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 | sessions | id | kid_id, band, started_at, ended_at |
 | attempts | id | kid_id, session_id, skill_id, tier, next_tier (tier after this problem's move; where the kid starts next time), mode (process/solve), problem (the whole generated problem, so it can be replayed), steps [{id, wrong, nudges, shown}], setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version (skill@version), sticker (name of the sticker this problem earned, or null; missing on attempts saved before 2026-12-23), created_at |
 | skill_overrides | [kid_id, skill_id] | unlocked, start_tier, updated_at |
-| meta | key | device_name, last_backup_at, last_band:<kid id>, seen_terms:<kid id>, parent_pin, pin_reset_asked_at (not in backups) |
+| meta | key | device_name, last_backup_at, last_band:<kid id>, seen_terms:<kid id>, parent_pin, pin_reset_asked_at, draft:<kid id> (not in backups) |
 
 Ids are random UUIDs made on the device. Restore combines by id and never deletes or removes a player; it brings back a removed one if the backup has them (rules at the top of `backup.js`).
 

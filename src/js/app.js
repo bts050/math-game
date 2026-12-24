@@ -33,6 +33,7 @@ MG.app = (() => {
     }
     state.screen = screen;
     state.params = params;
+    if (screen !== 'who') MG.back.arm();
     if (screen === 'who') MG.ui.banner(null);
     try {
       await MG.screens[screen](params);
@@ -63,6 +64,7 @@ MG.app = (() => {
         MG.storage.endSession(state.session).catch(() => {});
       }
     });
+    MG.back.init();
     MG.pwa.init();
     MG.storage.purgeRemoved().catch((e) => console.warn('Could not clear old removed players', e));
     go('who');

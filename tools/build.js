@@ -40,6 +40,7 @@ const SCRIPTS = [
   'js/pwa.js',
   'js/screens.js',
   'js/play.js',
+  'js/back.js',
   'js/app.js',
 ];
 

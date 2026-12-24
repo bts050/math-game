@@ -126,6 +126,55 @@
 
   let P = null; // the sitting's play state
 
+  // ---------- the unfinished problem (draft) ----------
+  // Once a kid has done something in a problem, it is saved after every tap (meta
+  // draft:<kid id>, one per kid, this device only). If they leave, or the game is
+  // closed, it comes back where it was: "Keep going" on their home, or by opening
+  // the same skill and mode. Finishing the problem drops it (storage.saveAttempt).
+  const DRAFT_KEYS = ['band', 'skillId', 'mode', 'tier', 'right', 'miss', 'problem', 'phase', 'stepIndex', 'log', 'work', 'level', 'fills', 'typed', 'tries', 'replayIndex', 'bars'];
+  const versionOf = (skillId) => `${skillId}@${MG.templates[skillId]?.version}`;
+
+  // Part-way through a problem: past the question screen, or an answer begun.
+  const busy = () => !!P && (P.mode === 'process' ? P.phase === 'step' : P.phase === 'replay' || (P.phase === 'step' && (P.tries > 0 || P.typed !== '')));
+
+  function saveDraft() {
+    if (!busy() || P.finishing) return;
+    const d = { version: versionOf(P.skillId), elapsed: Date.now() - P.startedAt };
+    for (const k of DRAFT_KEYS) d[k] = P[k];
+    MG.storage.setMeta(`draft:${P.kid.id}`, JSON.parse(JSON.stringify(d))).catch((e) => console.warn('Draft not saved', e));
+  }
+
+  // A kid's draft, or null. One from an older version of its skill is ignored.
+  async function draftFor(kidId) {
+    const d = await MG.storage.getMeta(`draft:${kidId}`);
+    return d && d.problem && MG.skills.byId(d.skillId) && d.version === versionOf(d.skillId) ? d : null;
+  }
+
+  function resume(d) {
+    for (const k of DRAFT_KEYS) P[k] = d[k];
+    Object.assign(P, { pop: null, picked: null, result: null, finishing: false, startedAt: Date.now() - (d.elapsed || 0) });
+    // Left while the popup after the second wrong Quick solve answer was up.
+    if (P.mode === 'solve' && P.phase === 'step' && P.tries >= 2) startReplay();
+    MG.scratch.reset();
+    draw();
+    P.recent.add(d.problem);
+  }
+
+  function startReplay() {
+    P.phase = 'replay';
+    P.replayIndex = 0;
+    P.work = P.problem.startWork ? [P.problem.startWork] : [];
+  }
+
+  // Back was swiped part-way through a problem.
+  async function askToStop() {
+    const p = P;
+    const stop = await MG.ui.confirm({
+      title: 'Stop playing?', body: 'Your problem will be here when you come back.', ok: 'Stop', cancel: 'Keep playing', danger: true,
+    });
+    if (stop && P === p && P) MG.app.go('kid', { kidId: P.kid.id, band: P.band });
+  }
+
   async function play({ kidId, band, skillId, mode, tier }) {
     const kid = (await MG.storage.listKids()).find((k) => k.id === kidId);
     MG.sound.forKid(kid);
@@ -134,13 +183,15 @@
     P = {
       kid, band, skillId, mode, tpl,
       tier: Math.min(tier || 1, tpl.tiers), maxTier: tpl.tiers, right: 0, miss: 0, autoHint: false,
-      sittingStars: 0,
+      skillStars: 0,
       seenTerms: new Set((await MG.storage.getMeta(`seen_terms:${kidId}`)) || []),
       // the kid's recent problems on this skill, so new ones don't repeat them
       recent: MG.variety.memory((await MG.storage.attemptsFor(kidId, skillId))
         .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
         .map((a) => a.problem)),
     };
+    P.skillStars = MG.progress.skillSummary(await MG.storage.attemptsFor(kidId, skillId)).stars;
+    const draft = await draftFor(kidId);
     document.addEventListener('keydown', onKey);
     MG.app.onLeave(() => {
       document.removeEventListener('keydown', onKey);
@@ -149,6 +200,15 @@
       if (window.speechSynthesis) speechSynthesis.cancel();
       P = null;
     });
+    if (draft && draft.skillId === skillId && draft.mode === mode) {
+      try {
+        return resume(draft);
+      } catch (e) {
+        console.warn('Unfinished problem could not be opened; starting a new one', e);
+        await MG.storage.deleteMeta(`draft:${kidId}`);
+        return play({ kidId, band, skillId, mode, tier });
+      }
+    }
     newProblem();
   }
 
@@ -171,6 +231,7 @@
       replayIndex: 0,
       bars: null, // the bars a kid is building: [{ units, extras }] per row
       result: null,
+      finishing: false,
     });
     MG.scratch.reset(); // a clean page for each problem
     if (P.autoHint && P.mode === 'process') {
@@ -212,7 +273,7 @@
             <div class="t1">${esc(s.name)}</div>
             <div class="muted small">${MODE_NAMES[P.mode]} · level <span class="dots inline" aria-label="level ${P.tier} of ${P.maxTier}">${tierDots}</span></div>
           </div>
-          <div class="sitting-stars" aria-label="${P.sittingStars} stars this time">★ ${P.sittingStars}</div>
+          <div class="sitting-stars" aria-label="${P.skillStars} stars in this game">★ ${P.skillStars}</div>
           ${MG.ui.playersBtn()}
         </div>
         <section class="problem-card ${intro ? 'intro' : ''}">
@@ -244,6 +305,7 @@
     wireStep();
     wirePop();
     introNewWords();
+    saveDraft();
   }
 
   // The step a learn-mode kid is on, for the top of the scratch pad: its label,
@@ -522,6 +584,7 @@
   }
 
   function onKey(e) {
+    if (!$('#modal').hidden) return; // a question or word card is open
     if (P && P.pop) {
       // Enter, Space or Escape clears the popup on a laptop; other keys wait.
       if (['Enter', ' ', 'Escape'].includes(e.key)) closePop();
@@ -604,9 +667,7 @@
     P.picked = null;
     if (P.tries >= 2) {
       return showPop('bad', 'Not quite.', 'Let’s look at how to solve it, step by step.', () => {
-        P.phase = 'replay';
-        P.replayIndex = 0;
-        P.work = P.problem.startWork ? [P.problem.startWork] : [];
+        startReplay();
         draw();
       });
     }
@@ -621,13 +682,28 @@
     el.classList.add('shake');
   }
 
+  // Saves the finished problem. If saving fails, the kid can answer again.
   async function finish(correct) {
+    if (P.finishing) return; // a second quick tap
+    const p = P;
+    p.finishing = true;
+    try {
+      await saveFinished(correct);
+    } catch (e) {
+      p.finishing = false;
+      throw e;
+    }
+  }
+
+  async function saveFinished(correct) {
+    const p = P;
     const stars = P.mode === 'process' ? MG.progress.processStars(P.log) : MG.progress.solveStars(P.tries, correct);
     const before = P.tier;
     const moved = MG.progress.moveTier({ tier: P.tier, maxTier: P.maxTier, right: P.right, miss: P.miss }, stars);
     const summaryBefore = MG.progress.skillSummary(await MG.storage.attemptsFor(P.kid.id, P.skillId));
     const allBefore = await MG.storage.getAllByKid('attempts', P.kid.id);
     const streakBefore = MG.rewards.streak(allBefore, MG.rewards.dayKey(MG.util.nowIso()));
+    if (P !== p) return; // left the screen; the draft keeps the problem
 
     const attempt = {
       id: MG.util.uuid(),
@@ -651,6 +727,7 @@
     const sticker = MG.rewards.newSticker(allBefore, attempt);
     attempt.sticker = sticker ? sticker.name : null;
     await MG.storage.saveAttempt(attempt);
+    if (P !== p) return; // left the screen; it is saved
 
     let unlockMsg = '';
     if (P.mode === 'process' && stars === 3 && !summaryBefore.solveUnlocked && summaryBefore.perfectLearn + 1 >= MG.progress.SOLVE_UNLOCK) {
@@ -658,7 +735,7 @@
     }
     Object.assign(P, {
       tier: moved.tier, right: moved.right, miss: moved.miss, autoHint: moved.autoHint,
-      sittingStars: P.sittingStars + stars,
+      skillStars: P.skillStars + stars,
       phase: 'done',
       result: {
         stars,
@@ -689,5 +766,5 @@
   MG.screens.skill = skill;
   MG.screens.play = play;
   // current() lets the automated browser checks read the problem on screen.
-  MG.play = { bondSvg, eqHtml, starsHtml, current: () => P };
+  MG.play = { bondSvg, eqHtml, starsHtml, current: () => P, draftFor, busy, askToStop };
 })();
