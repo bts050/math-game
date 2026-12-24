@@ -33,6 +33,8 @@ const SCRIPTS = [
   'js/templates/g1_from10.js',
   'js/templates/g1_compare.js',
   'js/templates/g5_units.js',
+  'js/templates/g5_mixed.js',
+  'js/templates/g5_multfrac.js',
   'js/templates/g5_fractions.js',
   'js/templates/g5_longdiv.js',
   'js/ui.js',

@@ -92,5 +92,25 @@ MG.tpl = (() => {
     return max + 1;
   }
 
-  return { MINUS, NAMES, alike, names, randInt, pick, shuffle, signChoice, signOptions, distractor };
+  // ---------- fractions ----------
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const lcm = (a, b) => (a / gcd(a, b)) * b;
+  // Names of the parts: denWord(12) 'twelfths', denWord(12, 1) 'twelfth'.
+  const DEN_WORDS = {
+    2: ['half', 'halves'], 3: ['third', 'thirds'], 4: ['fourth', 'fourths'], 5: ['fifth', 'fifths'],
+    6: ['sixth', 'sixths'], 7: ['seventh', 'sevenths'], 8: ['eighth', 'eighths'], 9: ['ninth', 'ninths'],
+    10: ['tenth', 'tenths'], 12: ['twelfth', 'twelfths'], 14: ['fourteenth', 'fourteenths'],
+    15: ['fifteenth', 'fifteenths'], 16: ['sixteenth', 'sixteenths'], 18: ['eighteenth', 'eighteenths'],
+    20: ['twentieth', 'twentieths'], 24: ['twenty-fourth', 'twenty-fourths'], 25: ['twenty-fifth', 'twenty-fifths'],
+    30: ['thirtieth', 'thirtieths'], 36: ['thirty-sixth', 'thirty-sixths'], 40: ['fortieth', 'fortieths'],
+  };
+  const denWord = (d, n = 2) => (DEN_WORDS[d] ? DEN_WORDS[d][n === 1 ? 0 : 1] : `over ${d}`);
+  // A mixed number as written in problems: '2 3/4' (or '3/4' with no whole, or '2').
+  const mixed = (w, n, d) => (n === 0 ? String(w) : w ? `${w} ${n}/${d}` : `${n}/${d}`);
+  // Text with fractions read aloud: '2 3/4' as '2 and 3 fourths', '5/9' as '5 ninths'.
+  const sayFractions = (s) => String(s)
+    .replace(/(\d+) (\d+)\/(\d+)/g, (m, w, n, d) => `${w} and ${n} ${denWord(+d, +n)}`)
+    .replace(/(\d+)\/(\d+)/g, (m, n, d) => `${n} ${denWord(+d, +n)}`);
+
+  return { MINUS, NAMES, alike, names, randInt, pick, shuffle, signChoice, signOptions, distractor, gcd, lcm, DEN_WORDS, denWord, mixed, sayFractions };
 })();

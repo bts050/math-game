@@ -169,7 +169,7 @@
         kind: 'tiles',
         prompt: 'Write the answer: the quotient, then the remainder.',
         eq: [N, '÷', d, '=', '□', 'R', '□'],
-        tiles: shuffle([q, r, ...[...new Set([lastProd, extra])].filter((x) => x !== q && x !== r)], rng),
+        tiles: shuffle([q, r, ...[...new Set([lastProd, extra, q + 1, r + 1])].filter((x) => x !== q && x !== r).slice(0, 2)], rng),
         answer: [q, r],
         nudge: 'The quotient is the number on top. The remainder is the number left at the bottom.',
         work: null,

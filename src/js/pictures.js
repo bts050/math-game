@@ -18,6 +18,9 @@
 //   compare   { rows: [{ cap, n, emoji }], diff }  two rows lined up one to one
 //             (n null is the unknown); diff 'more'/'fewer' marks the extras as "?".
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
+//   fracbars  { items: [[w, n, d]], op, times }  each mixed number or fraction as
+//             w whole bars and one bar cut into d parts with n shaded, joined by
+//             op; times: a whole number to multiply by, shown after the bars.
 
 MG.pictures = (() => {
   const esc = (s) => MG.util.fractions(MG.util.escapeHtml(s)); // "5/9" drawn stacked
@@ -112,12 +115,26 @@ MG.pictures = (() => {
     return `<div class="pic compare">${rows}${more}</div>`;
   }
 
+  // One bar cut into d equal parts, the first n shaded.
+  function fracBar(n, d, cls = '') {
+    const w = 120;
+    const cells = Array.from({ length: d }, (_, i) => `<rect x="${(i * w) / d}" y="0" width="${w / d}" height="28" class="${i < n ? 'on' : ''}"/>`).join('');
+    return `<svg class="fb-bar ${cls}" viewBox="-1 -1 122 30" preserveAspectRatio="none" aria-hidden="true">${cells}</svg>`;
+  }
+  function fracbarsHtml(p) {
+    const one = ([w, n, d]) => `<div class="fb-item"><div class="fb-bars">${Array.from({ length: w }, () => fracBar(1, 1, w > 3 ? 'thin' : '')).join('')}${fracBar(n, d)}</div><div class="fb-label">${esc(w ? `${w} ${n}/${d}` : `${n}/${d}`)}</div></div>`;
+    const parts = p.items.map(one).join(`<div class="pic-op">${esc(p.op)}</div>`);
+    const times = p.times ? `<div class="pic-op">${esc(p.op)}</div><div class="fb-item"><div class="fb-times">${p.times}</div></div>` : '';
+    return `<div class="pic fracbars">${parts}${times}<div class="pic-op">=</div><div class="fb-item"><div class="pic-q"><span class="q">?</span></div></div></div>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
     if (p.kind === 'counters') return countersHtml(p);
     if (p.kind === 'cards') return cardsHtml(p);
     if (p.kind === 'compare') return compareHtml(p);
+    if (p.kind === 'fracbars') return fracbarsHtml(p);
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }
