@@ -34,7 +34,7 @@ src/
     variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
     longdiv.js          draws a long division as written on paper (divisor, dividend, quotient on top, the working underneath) from plain data
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
-    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
+    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
     templates/          one problem template per skill (pure, tested in Node)
       shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
@@ -44,10 +44,12 @@ src/
       g1_compare.js     Comparing with bars (who has more, pick the bar model, how many more/fewer, find the bigger or smaller number)
       g5_units.js       Units method (bar model, then the book's "5 units → …, 1 unit → …" scaffold)
       g5_fractions.js   Fraction word problems (draw the units, re-split only the rest, find 1 part; forward and backward; scoops)
+      g5_mixed.js       Add and subtract mixed numbers (smallest common denominator, rename, wholes and fractions apart, regroup a whole, simplest form)
+      g5_multfrac.js    Multiply fractions (a fraction of a whole number, fraction × fraction, fraction × whole as a mixed number, mixed number × whole)
       g5_longdiv.js     Long division by a 2-digit number (where to start, then divide, multiply, subtract, bring down; quotient and remainder)
     ui.js               render, toast, confirm dialog, banner, read-aloud, the Players button
     sound.js            sound effects made with Web Audio (no sound files): right, wrong, perfect-score fanfare, Quick solve unlock, a click on every button
-    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, bar model, unit, the rest)
+    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, bar model, unit, the rest, divisor, quotient, remainder, numerator, denominator, mixed number, simplest form)
     scratch.js          scratch pad: squared paper to write on with a finger, stylus or mouse, the step or question kept at its top; lives outside #app so redraws keep the writing
     pwa.js              service worker registration, update banner, install prompt
     screens.js          screens: who's playing, which grade?, kid home (sticker book and streak), pick your picture, sticker book, parent PIN, parent page, a kid's progress, add/edit kid
@@ -62,7 +64,7 @@ tools/
   build.js              src/ + public/ → dist/ (one self-contained index.html + companions)
   serve.js              local test server at http://localhost:8080/math-game/
 test/                   node:test tests: backup rules, build output, skill catalogue, progress math,
-                        math words, question pictures, removed players and the parent PIN, no repeats, story names, fraction word problems, stickers and streaks, the bar engine, and thousands of generated problems per skill and tier
+                        math words, question pictures, removed players and the parent PIN, no repeats, story names, fraction word problems, mixed numbers and multiplying fractions (exact fractions), stickers and streaks, the bar engine, and thousands of generated problems per skill and tier
 .github/workflows/
   ci.yml                build + tests on every pull request
   pages.yml             build + tests + publish dist/ to GitHub Pages on every merge to main
@@ -106,7 +108,7 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 - **Sound switch:** each kid has `settings.sound` (on unless false), set on the add/edit player form; screens call `MG.sound.forKid(kid)` (or `null` on shared screens, which keep sound on).
 - **Parent page → Progress** (per kid): the last 7 days (problems, stars, minutes, streak, stickers) and, per ready skill, status (not started, learning, Quick solve open, mastered: 8 of the last 10 Quick solves right first try at the top level), stars, level and the learn step missed most (`STEP_NAMES` in `screens.js` names the step ids).
 - **Stars, tiers, unlocks:** all in `progress.js` (rules at its top). Tier moves happen inside a sitting; `next_tier` on the last attempt is where the kid starts next time.
-- **Fractions** are written "5/9" in template data; `MG.util.fractions` draws them stacked in stories, prompts, popups, equations and pictures, and templates read them aloud as words ("5 ninths").
+- **Fractions** are written "5/9" in template data, mixed numbers "2 3/4" (one equation token); a part word after a box ("□ twelfths") means that many twelfths. The shared helpers in `shared.js` (gcd, lcm, denWord, mixed, sayFractions) build and read them; `MG.util.fractions` draws them stacked in stories, prompts, popups, equations and pictures, and templates read them aloud as words ("5 ninths").
 - **Long division:** the work area is one drawing (`work.ld`, drawn by `longdiv.js`) that each step replaces, starting from `problem.startWork` (the bare layout). Its words (divisor, quotient, remainder) are glossary words. Quick solve picks the answer from four ("47 R 8" and three slips).
 - Templates only produce data; `play.js` draws any template. Step kinds: `choice` (buttons, number bonds or bar models), `tiles` (tap numbers into equation boxes), `number` (on-screen keypad; typing digits and Enter also work on a laptop; `maxDigits` allows longer answers), `bars` (build a bar model by tapping + and − for units, and for extra pieces when the problem has them; Help twice shows the model faintly to copy).
 - **Math words:** words from `glossary.js` in step prompts and hints get a dotted underline; tapping one opens a card with a picture, a one-line meaning and 🔊. The first time a kid meets a word in a learn step the card opens by itself as "New word!" (once per kid per device, kept in meta `seen_terms:<kid id>`). Quick solve never opens it by itself.

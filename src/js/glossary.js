@@ -205,6 +205,54 @@ MG.glossary = (() => {
     picture: () => ldPicture('remainder'),
   });
 
+  // ---------- fractions: bars cut into equal parts ----------
+  // rows: [{ n, d, label }]; ring: which part of the label to ring ('n' or 'd').
+  function fracPicture(rows, aria) {
+    const W = 240;
+    const body = rows.map((r, j) => {
+      const y = 10 + j * 56;
+      const cells = Array.from({ length: r.d }, (_, i) => `<rect x="${20 + (i * W) / r.d}" y="${y}" width="${W / r.d}" height="34" style="fill:${i < r.n ? '#fb8c00' : '#fff'};stroke:#37474f;stroke-width:1.5"></rect>`).join('');
+      return cells + (r.label ? `<text x="${W + 34}" y="${y + 26}" class="num" style="font-size:22px">${r.label}</text>` : '');
+    }).join('');
+    return `<svg class="term-svg" viewBox="0 0 330 ${rows.length * 56 + 14}" role="img" aria-label="${aria}">${body}</svg>`;
+  }
+  add({
+    id: 'numerator',
+    word: 'numerator',
+    match: 'numerators?',
+    intro: true,
+    def: 'The numerator is the top number of a fraction. It tells how many parts you have. In 3/4 the numerator is 3.',
+    say: 'The numerator is the top number of a fraction. It tells how many parts you have. In 3 fourths the numerator is 3.',
+    picture: () => fracPicture([{ n: 3, d: 4, label: '3/4' }], 'A bar cut into 4 equal parts with 3 shaded'),
+  });
+  add({
+    id: 'denominator',
+    word: 'denominator',
+    match: 'denominators?',
+    intro: true,
+    def: 'The denominator is the bottom number of a fraction. It tells how many equal parts the whole is cut into. In 3/4 the denominator is 4. A common denominator is one both fractions can use.',
+    say: 'The denominator is the bottom number of a fraction. It tells how many equal parts the whole is cut into. In 3 fourths the denominator is 4. A common denominator is one both fractions can use.',
+    picture: () => fracPicture([{ n: 3, d: 4, label: '3/4' }, { n: 9, d: 12, label: '9/12' }], '3 fourths and 9 twelfths are the same amount'),
+  });
+  add({
+    id: 'mixed_number',
+    word: 'mixed number',
+    match: 'mixed numbers?',
+    intro: true,
+    def: 'A mixed number is a whole number and a fraction together. 2 1/4 is 2 wholes and 1/4 more.',
+    say: 'A mixed number is a whole number and a fraction together. 2 and 1 fourth is 2 wholes and 1 fourth more.',
+    picture: () => fracPicture([{ n: 4, d: 4 }, { n: 4, d: 4 }, { n: 1, d: 4, label: '2 1/4' }], '2 whole bars and a quarter of a bar'),
+  });
+  add({
+    id: 'simplest_form',
+    word: 'simplest form',
+    match: 'simplest form',
+    intro: true,
+    def: 'A fraction is in simplest form when no number but 1 goes into both the top and the bottom. 6/8 in simplest form is 3/4.',
+    say: 'A fraction is in simplest form when no number but 1 goes into both the top and the bottom. 6 eighths in simplest form is 3 fourths.',
+    picture: () => fracPicture([{ n: 6, d: 8, label: '6/8' }, { n: 3, d: 4, label: '3/4' }], '6 eighths and 3 fourths are the same amount'),
+  });
+
   // ---------- the card (browser only) ----------
 
   let openNow = false;

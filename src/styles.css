@@ -590,6 +590,17 @@ button.reward { cursor: pointer; }
 .ld-mark { background: var(--yellow-soft); outline: 2px dashed var(--orange); outline-offset: -2px; border-radius: 6px; }
 .work .ld { font-size: 1.6rem; }
 .pic.longdiv .ld { font-size: 2.4rem; }
+.pic.fracbars { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; }
+.fb-item { text-align: center; }
+.fb-bars { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.fb-bar { width: 132px; height: 32px; }
+.fb-bar.thin { height: 16px; }
+.fb-bar rect { fill: #fff; stroke: #37474f; stroke-width: 1.2; }
+.fb-bar rect.on { fill: var(--orange); }
+.fb-label { font-size: 1.6rem; font-weight: 800; margin-top: 6px; }
+.fb-times { font-size: 2.4rem; font-weight: 800; }
+.fracbars .pic-q { min-width: 80px; min-height: 80px; border: 3px dashed var(--orange); border-radius: 14px; background: var(--yellow-soft); }
+@media (max-width: 600px) { .fb-bar { width: 104px; height: 26px; } .fb-label { font-size: 1.3rem; } }
 
 .step {
   padding: 18px 20px 22px;

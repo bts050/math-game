@@ -27,7 +27,7 @@
   // A choice label: '□' (the box) is drawn as a box, not a tiny glyph.
   // A choice button's face: a number bond, a bar model or a label.
   const optionHtml = (o) => (o.bond ? bondSvg(o.bond) : o.bars ? MG.bars.svg(o.bars, { small: true }) : labelHtml(o.label));
-  const labelHtml = (label) => (label === '□' ? '<span class="eq-box mini" aria-label="the box"></span>' : esc(label));
+  const labelHtml = (label) => (label === '□' ? '<span class="eq-box mini" aria-label="the box"></span>' : frac(esc(label)));
 
   // A number bond: whole on top, two parts below. '□' draws an empty box.
   function bondSvg(bond, { small = false } = {}) {
@@ -61,7 +61,7 @@
       }
       if (t === '?') return '<span class="eq-box q">?</span>';
       if (typeof t === 'number') return `<span class="eq-n">${t}</span>`;
-      if (/^\d+\/\d+$/.test(t)) return `<span class="eq-n">${frac(t)}</span>`;
+      if (/^(\d+ )?\d+\/\d+$/.test(t)) return `<span class="eq-n">${frac(t)}</span>`; // 5/9, or a mixed number 2 3/4
       if (/[a-z]/i.test(t)) return `<span class="eq-word">${esc(t)}</span>`;
       return `<span class="eq-op">${esc(t)}</span>`;
     }).join('')}</div>`;
