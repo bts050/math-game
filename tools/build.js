@@ -29,6 +29,8 @@ const SCRIPTS = [
   'js/templates/shared.js',
   'js/templates/g1_story.js',
   'js/templates/g1_missing.js',
+  'js/templates/g1_make10.js',
+  'js/templates/g1_from10.js',
   'js/templates/g1_compare.js',
   'js/templates/g5_units.js',
   'js/templates/g5_fractions.js',
