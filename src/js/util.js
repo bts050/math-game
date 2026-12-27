@@ -66,5 +66,9 @@ MG.util = (() => {
     return String(html).replace(/\b(\d+)\/(\d+)\b/g, (m, n, d) => `<span class="frac" role="img" aria-label="${n} over ${d}"><span class="frac-n">${n}</span><span class="frac-d">${d}</span></span>`);
   }
 
-  return { uuid, nowIso, escapeHtml, daysBetween, formatDate, randInt, pick, shuffle, fractions };
+  // Numbers of 5 or more digits are shown with commas (72,000), as in the book;
+  // anything else (text, shorter numbers) is returned as it is.
+  const bigNum = (v) => (/^\d{5,}$/.test(String(v)) ? Number(v).toLocaleString('en-US') : v);
+
+  return { uuid, nowIso, escapeHtml, daysBetween, formatDate, randInt, pick, shuffle, fractions, bigNum };
 })();

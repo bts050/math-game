@@ -40,11 +40,11 @@
         const i = box++;
         const v = fills[i];
         const filled = v !== undefined && v !== null && v !== '';
-        const g = !filled && ghost !== null && i === Math.max(active, 0) ? `<span class="ghost">${esc(ghost)}</span>` : '';
-        return `<button type="button" class="eq-box ${i === active ? 'active' : ''} ${filled ? 'filled' : ''}" data-slot="${i}" ${filled ? '' : 'tabindex="-1"'}>${filled ? esc(v) : g}</button>`;
+        const g = !filled && ghost !== null && i === Math.max(active, 0) ? `<span class="ghost">${esc(MG.util.bigNum(ghost))}</span>` : '';
+        return `<button type="button" class="eq-box ${i === active ? 'active' : ''} ${filled ? 'filled' : ''}" data-slot="${i}" ${filled ? '' : 'tabindex="-1"'}>${filled ? esc(MG.util.bigNum(v)) : g}</button>`;
       }
       if (t === '?') return '<span class="eq-box q">?</span>';
-      if (typeof t === 'number') return `<span class="eq-n">${t}</span>`;
+      if (typeof t === 'number') return `<span class="eq-n">${MG.util.bigNum(t)}</span>`;
       if (/^(\d+ )?\d+\/\d+$/.test(t)) return `<span class="eq-n">${frac(t)}</span>`; // 5/9, or a mixed number 2 3/4
       if (/[a-z]/i.test(t)) return `<span class="eq-word">${esc(t)}</span>`;
       return `<span class="eq-op">${esc(t)}</span>`;

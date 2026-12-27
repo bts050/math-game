@@ -18,6 +18,8 @@
 //   compare   { rows: [{ cap, n, emoji }], diff }  two rows lined up one to one
 //             (n null is the unknown); diff 'more'/'fewer' marks the extras as "?".
 //   bond      { bond: { whole, parts: [a, b] } }  a number bond, "?" for the unknown
+//   placevalue { number, op, by, cols }  the number in a place-value chart with
+//             cols columns, then "× 300" (or "÷ 60") and a "?" row for the answer
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
 //   fracbars  { items: [[w, n, d]], op, times }  each mixed number or fraction as
 //             w whole bars and one bar cut into d parts with n shaded, joined by
@@ -147,6 +149,19 @@ MG.pictures = (() => {
       </svg>`;
   }
 
+  const PLACES = ['1s', '10s', '100s', '1,000s', '10,000s', '100,000s', '1,000,000s'];
+  function placevalueHtml(p) {
+    const n = Math.min(Math.max(p.cols, String(p.number).length), PLACES.length);
+    const ds = String(p.number).padStart(n, ' ').split('');
+    const head = PLACES.slice(0, n).reverse().map((h) => `<th>${h}</th>`).join('');
+    return `<div class="pic placevalue"><table class="pv" aria-hidden="true">
+      <tr>${head}</tr>
+      <tr>${ds.map((d) => `<td>${d.trim()}</td>`).join('')}</tr>
+      <tr><td class="pv-op" colspan="${n}">${esc(p.op)} ${esc(MG.util.bigNum(p.by))}</td></tr>
+      <tr><td class="pv-q" colspan="${n}"><span class="q">?</span></td></tr>
+    </table></div>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
@@ -155,6 +170,7 @@ MG.pictures = (() => {
     if (p.kind === 'compare') return compareHtml(p);
     if (p.kind === 'fracbars') return fracbarsHtml(p);
     if (p.kind === 'bond') return `<div class="pic bond-pic">${bondSvg(p.bond, { big: true })}</div>`;
+    if (p.kind === 'placevalue') return placevalueHtml(p);
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }
