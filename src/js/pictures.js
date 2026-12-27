@@ -20,6 +20,8 @@
 //   bond      { bond: { whole, parts: [a, b] } }  a number bond, "?" for the unknown
 //   placevalue { number, op, by, cols }  the number in a place-value chart with
 //             cols columns, then "× 300" (or "÷ 60") and a "?" row for the answer
+//   jump      { start, jumps: [label], dir }  a number line: from start, equal
+//             jumps (each labelled, like "+999" or "+49") to a "?"; dir 'left' for −
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
 //   fracbars  { items: [[w, n, d]], op, times }  each mixed number or fraction as
 //             w whole bars and one bar cut into d parts with n shaded, joined by
@@ -162,6 +164,28 @@ MG.pictures = (() => {
     </table></div>`;
   }
 
+  function jumpHtml(p) {
+    const n = p.jumps.length;
+    const L = 50; const Rx = 550; const y = 120;
+    const xs = Array.from({ length: n + 1 }, (_, i) => (p.dir === 'left' ? Rx - (i * (Rx - L)) / n : L + (i * (Rx - L)) / n));
+    const small = n > 4;
+    const arcs = p.jumps.map((lab, i) => {
+      const x1 = xs[i]; const x2 = xs[i + 1]; const mid = (x1 + x2) / 2; const h = small ? 34 : 70;
+      return `<path d="M${x1} ${y - 6} Q${mid} ${y - 6 - h * 2} ${x2} ${y - 6}" class="jump-arc" marker-end="url(#jump-head)"/>
+        <text x="${mid}" y="${y - 14 - h}" text-anchor="middle" class="jump-lab ${small ? 'small' : ''}">${esc(MG.util.bigNum(lab))}</text>`;
+    }).join('');
+    const end = xs[n];
+    return `<div class="pic jump"><svg viewBox="0 0 600 170" class="jump-svg" role="img" aria-label="${esc(p.start)} ${esc(p.jumps.join(' '))} makes ?">
+      <defs><marker id="jump-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="jump-headp"/></marker></defs>
+      <line x1="20" y1="${y}" x2="580" y2="${y}" class="jump-line"/>
+      ${xs.map((x) => `<line x1="${x}" y1="${y - 8}" x2="${x}" y2="${y + 8}" class="jump-line"/>`).join('')}
+      ${arcs}
+      <text x="${xs[0]}" y="${y + 38}" text-anchor="middle" class="jump-n">${esc(MG.util.bigNum(p.start))}</text>
+      <rect x="${end - 30}" y="${y + 14}" width="60" height="36" rx="8" class="jump-q"/>
+      <text x="${end}" y="${y + 40}" text-anchor="middle" class="jump-qt">?</text>
+    </svg></div>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
@@ -171,6 +195,7 @@ MG.pictures = (() => {
     if (p.kind === 'fracbars') return fracbarsHtml(p);
     if (p.kind === 'bond') return `<div class="pic bond-pic">${bondSvg(p.bond, { big: true })}</div>`;
     if (p.kind === 'placevalue') return placevalueHtml(p);
+    if (p.kind === 'jump') return jumpHtml(p);
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }
