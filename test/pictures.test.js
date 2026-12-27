@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/pictures.js', 'js/templates/shared.js',
-  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g5_tens.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
+  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g5_tens.js', 'js/templates/g5_compensation.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
 const N = 1000;
 
 function each(skill, fn) {
@@ -140,5 +140,14 @@ test('Multiply and divide by tens: the first number in a place-value chart, the 
     const html = cleanHtml(p);
     assert.ok(html.includes('class="q"'));
     assert.strictEqual((html.match(/<th>/g) || []).length, Math.max(p.picture.cols, String(p.data.eq[0]).length));
+  });
+});
+
+test('Mental math by compensation: a number line from the first number to "?"', () => {
+  each('g5.compensation', (p) => {
+    assert.strictEqual(p.picture.kind, 'jump');
+    const html = cleanHtml(p);
+    assert.ok(html.includes('>?<'));
+    assert.ok(!html.includes(`>${MG.util.bigNum(p.data.answer)}<`), 'never the answer');
   });
 });
