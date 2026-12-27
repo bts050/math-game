@@ -17,6 +17,7 @@
 //             one card per person or item, with what the story says about it.
 //   compare   { rows: [{ cap, n, emoji }], diff }  two rows lined up one to one
 //             (n null is the unknown); diff 'more'/'fewer' marks the extras as "?".
+//   bond      { bond: { whole, parts: [a, b] } }  a number bond, "?" for the unknown
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
 //   fracbars  { items: [[w, n, d]], op, times }  each mixed number or fraction as
 //             w whole bars and one bar cut into d parts with n shaded, joined by
@@ -128,6 +129,24 @@ MG.pictures = (() => {
     return `<div class="pic fracbars">${parts}${times}<div class="pic-op">=</div><div class="fb-item"><div class="pic-q"><span class="q">?</span></div></div></div>`;
   }
 
+  // A number bond: whole on top, two parts below (also drawn in learn steps). '□' draws an empty box.
+  function bondSvg(bond, { small = false, big = false } = {}) {
+    const circle = (cx, cy, v) => `
+      <circle cx="${cx}" cy="${cy}" r="30" class="${v === '?' || v === '□' ? 'unknown' : ''}"></circle>
+      ${v === '□'
+        ? `<rect x="${cx - 13}" y="${cy - 13}" width="26" height="26" rx="4" class="box-mark"></rect>`
+        : `<text x="${cx}" y="${cy}" dy="0.36em" text-anchor="middle" class="${v === '?' ? 'q' : ''}">${esc(v)}</text>`}`;
+    return `
+      <svg class="bond ${small ? 'small' : ''} ${big ? 'big' : ''}" viewBox="0 0 200 150" role="img"
+        aria-label="Number bond: whole ${esc(bond.whole)}, parts ${esc(bond.parts[0])} and ${esc(bond.parts[1])}">
+        <line x1="100" y1="40" x2="50" y2="112"></line>
+        <line x1="100" y1="40" x2="150" y2="112"></line>
+        ${circle(100, 36, bond.whole)}
+        ${circle(50, 114, bond.parts[0])}
+        ${circle(150, 114, bond.parts[1])}
+      </svg>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
@@ -135,9 +154,10 @@ MG.pictures = (() => {
     if (p.kind === 'cards') return cardsHtml(p);
     if (p.kind === 'compare') return compareHtml(p);
     if (p.kind === 'fracbars') return fracbarsHtml(p);
+    if (p.kind === 'bond') return `<div class="pic bond-pic">${bondSvg(p.bond, { big: true })}</div>`;
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }
 
-  return { html, icon, SHAPES, COLOURS };
+  return { html, icon, bondSvg, SHAPES, COLOURS };
 })();
