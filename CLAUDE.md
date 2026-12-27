@@ -34,11 +34,12 @@ src/
     variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
     longdiv.js          draws a long division as written on paper (divisor, dividend, quotient on top, the working underneath) from plain data
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
-    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
+    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers, number bonds (also draws the bonds in learn steps); things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
     templates/          one problem template per skill (pure, tested in Node)
       shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
       g1_missing.js     Missing numbers and + or −
+      g1_bonds.js       Number bonds (is the ? a part or the whole? then put the parts together, or count on from the part to the whole; teen numbers as 10 and ones; bonds that cross 10)
       g1_make10.js      Add: count on and make 10 (count on 1, 2 or 3; make 10 with a number bond; two of three numbers that make 10; make the next ten, 47 + 5)
       g1_from10.js      Subtract: count back and from 10 (count back; enough ones? if not, split off a 10 and take away from it; 52 − 7 too)
       g1_compare.js     Comparing with bars (who has more, pick the bar model, how many more/fewer, find the bigger or smaller number)

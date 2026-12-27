@@ -29,23 +29,7 @@
   const optionHtml = (o) => (o.bond ? bondSvg(o.bond) : o.bars ? MG.bars.svg(o.bars, { small: true }) : labelHtml(o.label));
   const labelHtml = (label) => (label === '□' ? '<span class="eq-box mini" aria-label="the box"></span>' : frac(esc(label)));
 
-  // A number bond: whole on top, two parts below. '□' draws an empty box.
-  function bondSvg(bond, { small = false } = {}) {
-    const circle = (cx, cy, v) => `
-      <circle cx="${cx}" cy="${cy}" r="30" class="${v === '?' || v === '□' ? 'unknown' : ''}"></circle>
-      ${v === '□'
-        ? `<rect x="${cx - 13}" y="${cy - 13}" width="26" height="26" rx="4" class="box-mark"></rect>`
-        : `<text x="${cx}" y="${cy}" dy="0.36em" text-anchor="middle" class="${v === '?' ? 'q' : ''}">${esc(v)}</text>`}`;
-    return `
-      <svg class="bond ${small ? 'small' : ''}" viewBox="0 0 200 150" role="img"
-        aria-label="Number bond: whole ${esc(bond.whole)}, parts ${esc(bond.parts[0])} and ${esc(bond.parts[1])}">
-        <line x1="100" y1="40" x2="50" y2="112"></line>
-        <line x1="100" y1="40" x2="150" y2="112"></line>
-        ${circle(100, 36, bond.whole)}
-        ${circle(50, 114, bond.parts[0])}
-        ${circle(150, 114, bond.parts[1])}
-      </svg>`;
-  }
+  const bondSvg = (bond, opts) => MG.pictures.bondSvg(bond, opts);
 
   // An equation. `fills` replaces the '□' boxes in order; `active` is the
   // index of the box being filled; `ghost` shows a faint answer in a box.

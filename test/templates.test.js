@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
-const MG = loadMG(['js/util.js', 'js/skills.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js']);
+const MG = loadMG(['js/util.js', 'js/skills.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js']);
 const MINUS = '−';
 const N = 2000;
 
@@ -199,5 +199,40 @@ test('Missing numbers: every tier makes good problems', () => {
         assert.ok(!p.prompt.eq.slice(0, i).includes('□'), 'left side has no box');
       }
     }
+  }
+});
+
+test('Number bonds: every tier makes good problems, and the steps follow the method', () => {
+  const tpl = MG.templates['g1.number_bonds'];
+  const kinds = { 1: ['part', 'whole'], 2: ['tenOnes', 'tenWhole', 'part'], 3: ['crossPart', 'crossWhole', 'tenOnes', 'part'] };
+  for (const tier of [1, 2, 3]) {
+    const seen = new Set();
+    for (let i = 0; i < N; i++) {
+      const p = tpl.generate(tier);
+      checkCommon(p, 'g1.number_bonds', tier);
+      const { form, answer } = p.data;
+      seen.add(form);
+      const { whole, parts } = p.picture.bond;
+      assert.strictEqual([whole, ...parts].filter((x) => x === '?').length, 1, 'one unknown in the bond');
+      const W = whole === '?' ? answer : whole;
+      const [a, b] = parts.map((x) => (x === '?' ? answer : x));
+      assert.strictEqual(a + b, W, 'the parts make the whole');
+      assert.ok(a >= 1 && b >= 1 && W <= 20);
+      if (tier === 1) assert.ok(W <= 10, 'within 10');
+      assert.strictEqual(p.steps[0].id, 'part_or_whole');
+      assert.strictEqual(p.steps[0].correct, whole === '?' ? 'whole' : 'part');
+      assert.strictEqual(p.steps[p.steps.length - 1].answer, answer, 'the last step is the answer');
+      assert.strictEqual(p.solve.answer, answer);
+      if (form.startsWith('ten')) assert.ok(parts.includes(10) && W > 10);
+      if (form.startsWith('cross')) {
+        assert.ok(a < 10 && b < 10 && W > 10, 'crosses 10');
+        assert.strictEqual(p.steps.find((s) => s.id === 'need').eq[4], 10);
+      }
+      const bonds = p.steps.filter((s) => s.work && s.work.bond);
+      assert.ok(bonds.length >= 1, 'the bond is filled in the work area');
+      const done = bonds[bonds.length - 1].work.bond;
+      assert.ok(form === 'crossWhole' || (done.whole === W && done.parts[0] + done.parts[1] === W && !done.parts.includes('?')));
+    }
+    assert.strictEqual([...seen].sort().join(), [...kinds[tier]].sort().join(), `kinds at tier ${tier}`);
   }
 });

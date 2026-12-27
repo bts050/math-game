@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/pictures.js', 'js/templates/shared.js',
-  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
+  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
 const N = 1000;
 
 function each(skill, fn) {
@@ -122,5 +122,14 @@ test('Units method: every person has the same picture, whatever the name', () =>
   each('g5.units_method', (p) => {
     if (p.data.type === 'prices') return;
     assert.ok(p.picture.cards.every((c) => c.emoji === '🧑'), p.picture.cards.map((c) => c.emoji).join(' '));
+  });
+});
+
+test('Number bonds: the bond on screen with the unknown as "?"', () => {
+  each('g1.number_bonds', (p) => {
+    assert.strictEqual(p.picture.kind, 'bond');
+    const html = cleanHtml(p);
+    assert.ok(html.includes('class="q"'), 'the ? is drawn');
+    assert.ok(!html.includes(`>${p.data.answer}<`) || p.prompt.eq.includes(p.data.answer), 'never the answer');
   });
 });

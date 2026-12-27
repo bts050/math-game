@@ -636,6 +636,8 @@ button.reward { cursor: pointer; }
 /* number bonds */
 .bond { width: 200px; height: 150px; display: block; }
 .bond.small { width: 150px; height: 112px; }
+.bond.big { width: 280px; height: 210px; }
+.pic.bond-pic { display: flex; justify-content: center; }
 .bond line { stroke: var(--ink-soft); stroke-width: 4; }
 .bond circle { fill: #fff; stroke: var(--blue); stroke-width: 4; }
 .bond circle.unknown { fill: var(--yellow-soft); stroke: var(--orange); }
@@ -1062,6 +1064,7 @@ body.scratch-open { overflow: hidden; }
   .pic.longdiv .ld { font-size: 1.9rem; }
   .bond { width: 150px; height: 112px; }
   .bond.small { width: 120px; height: 90px; }
+  .bond.big { width: 220px; height: 165px; }
   .step { padding: 14px 14px 18px; }
   .step-head h2 { font-size: 1.12rem; }
   .step-pill { font-size: 0.95rem; padding: 5px 12px; }
