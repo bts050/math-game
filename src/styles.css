@@ -601,6 +601,16 @@ button.reward { cursor: pointer; }
 .fb-times { font-size: 2.4rem; font-weight: 800; }
 .fracbars .pic-q { min-width: 80px; min-height: 80px; border: 3px dashed var(--orange); border-radius: 14px; background: var(--yellow-soft); }
 @media (max-width: 600px) { .fb-bar { width: 104px; height: 26px; } .fb-label { font-size: 1.3rem; } }
+/* place-value chart (Multiply and divide by tens) */
+.pic.placevalue { display: flex; justify-content: center; overflow-x: auto; }
+.pv { border-collapse: collapse; font-weight: 800; }
+.pv th { font-size: 0.85rem; color: var(--ink-soft); padding: 4px 6px; border-bottom: 3px solid var(--blue); white-space: nowrap; }
+.pv td { font-size: 2.2rem; text-align: center; min-width: 64px; height: 64px; border-left: 2px dashed #cfd8dc; color: var(--ink); }
+.pv td:first-child { border-left: none; }
+.pv td.pv-op { font-size: 1.6rem; color: var(--ink-soft); border-left: none; height: 48px; }
+.pv td.pv-q { border-left: none; }
+.pv .q { display: inline-block; min-width: 90px; padding: 6px 18px; border: 3px dashed var(--orange); border-radius: 14px; background: var(--yellow-soft); color: var(--orange); }
+@media (max-width: 600px) { .pv th { font-size: 0.7rem; padding: 3px 2px; } .pv td { font-size: 1.6rem; min-width: 44px; height: 48px; } }
 
 .step {
   padding: 18px 20px 22px;

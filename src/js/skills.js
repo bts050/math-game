@@ -28,7 +28,7 @@ MG.skills = (() => {
     { id: 'g1.within_100', band: 'g1', order: 8, name: 'Add and subtract within 100', curriculum: DM, chapters: '1B ch. 13, ch. 17', icon: '💯' },
 
     // Grade 5
-    { id: 'g5.tens', band: 'g5', order: 1, name: 'Multiply and divide by tens', curriculum: DM, chapters: '5A ch. 1, ch. 3', icon: '✖️' },
+    { id: 'g5.tens', band: 'g5', order: 1, name: 'Multiply and divide by tens', curriculum: DM, chapters: '5A ch. 1, ch. 3', icon: '✖️', status: 'ready' },
     { id: 'g5.long_division', band: 'g5', order: 2, name: 'Long division', curriculum: DM, chapters: '5A ch. 3', icon: '➗', status: 'ready' },
     { id: 'g5.compensation', band: 'g5', order: 3, name: 'Mental math by compensation', curriculum: DM, chapters: '5A ch. 2', icon: '🧠' },
     { id: 'g5.units_method', band: 'g5', order: 4, name: 'Units method', curriculum: DM, chapters: '5A ch. 2', icon: '📦', status: 'ready' },
