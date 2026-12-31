@@ -190,6 +190,17 @@ MG.glossary = (() => {
     picture: () => MG.bars.svg({ rows: [{ name: '4 min', segments: [0, 1, 2, 3].map(() => ({ w: 1, label: 12 })) }], total: { label: 48 } }, { label: '4 minutes, 12 pages each minute, 48 pages in all' }),
   });
 
+  // Percentage: out of 100.
+  add({
+    id: 'percent',
+    word: 'percent',
+    match: 'percent(?:age)?s?',
+    intro: true,
+    def: 'Percent means out of 100. 30% is 30 out of every 100, the same as 30/100 or 0.3.',
+    say: 'Percent means out of 100. 30 percent is 30 out of every 100, the same as 30 hundredths, or 0 point 3.',
+    picture: () => MG.bars.svg({ rows: [{ name: '', segments: [{ w: 30, label: '30%', shade: true }, { w: 70, label: '70%', kind: 'blank' }] }], total: { label: '100%' } }, { label: 'A bar: 30% shaded, 70% not, 100% in all' }),
+  });
+
   // Grade 5: bar models and units (pictures drawn by bars.js).
   add({
     id: 'bar_model',

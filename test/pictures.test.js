@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/pictures.js', 'js/templates/shared.js',
-  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g1_tensones.js', 'js/templates/g1_within100.js', 'js/templates/g5_tens.js', 'js/templates/g5_compensation.js', 'js/templates/g5_decimals.js', 'js/templates/g5_ratio.js', 'js/templates/g5_rate.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
+  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g1_tensones.js', 'js/templates/g1_within100.js', 'js/templates/g5_tens.js', 'js/templates/g5_compensation.js', 'js/templates/g5_decimals.js', 'js/templates/g5_ratio.js', 'js/templates/g5_rate.js', 'js/templates/g5_percentage.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
 const N = 1000;
 
 function each(skill, fn) {
@@ -137,6 +137,14 @@ test('Rate: a table of what the story gives, never the answer', () => {
     const html = cleanHtml(p);
     for (const r of p.picture.rows) assert.strictEqual(r.length, p.picture.head.length);
     if (p.data.form !== 'betterBuy') assert.ok(html.includes('class="q"'), 'the unknown is a ?');
+  });
+});
+
+test('Percentage: a fraction bar or a percent bar, never the answer', () => {
+  each('g5.percentage', (p) => {
+    const html = cleanHtml(p);
+    assert.strictEqual(p.picture.kind, p.data.form === 'fracToPct' ? 'fracbars' : 'bars');
+    assert.ok(!html.includes(`>${p.data.answer}%<`), 'the answer is not shown');
   });
 });
 
