@@ -694,6 +694,8 @@ MG.screens = (() => {
     add_ones: 'Working with the ones', put_together: 'Putting tens and ones together', tens_digits: 'Working with the tens', tens_and_ones: 'Splitting into tens and ones', tens_part: 'Adding or taking away the tens first', ones_next: 'Then the ones',
     to_next_ten: 'Going on to the next ten', back_to_ten: 'Going back to the ten', ten_minus: 'Taking away from the ten',
     ratio_order: 'Writing the ratio in the order asked', common_factor: 'Finding the greatest number that goes into both', divide_both: 'Dividing both numbers', times_what: 'Finding what it was multiplied by', same_times: 'Multiplying the other number too',
+    rate_op: 'Choosing to multiply or divide', one_rate: 'Finding the amount for 1', one_rate_b: 'Finding the amount for 1 at the second shop', rate_calc: 'Using the rate', times_m: 'Multiplying for more units', how_many: 'Dividing to find how many',
+    extra_units: 'Finding the extra units', extra_cost: 'Finding the cost of the extra units', total_cost: 'Adding the first part', total_units: 'Adding the first units', cheaper: 'Comparing the cost for 1',
   };
   const STATUS = { new: ['Not started', ''], learning: ['Learning', 'learning'], solve: ['Quick solve open', 'solve'], mastered: ['Mastered', 'mastered'] };
 

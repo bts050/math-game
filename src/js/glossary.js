@@ -179,6 +179,17 @@ MG.glossary = (() => {
     picture: () => MG.bars.svg({ rows: [{ name: 'red', units: 3 }, { name: 'blue', units: 5 }] }, { label: 'Ratio 3 to 5: red has 3 units, blue has 5 units' }),
   });
 
+  // Rate: the amount for each 1 unit.
+  add({
+    id: 'rate',
+    word: 'rate',
+    match: 'rates?',
+    intro: true,
+    def: 'A rate is the amount for each 1 of something else: 12 pages per minute, $3 per kg. 48 pages in 4 minutes is a rate of 12 pages per minute.',
+    say: 'A rate is the amount for each 1 of something else: 12 pages per minute, 3 dollars per kilogram. 48 pages in 4 minutes is a rate of 12 pages per minute.',
+    picture: () => MG.bars.svg({ rows: [{ name: '4 min', segments: [0, 1, 2, 3].map(() => ({ w: 1, label: 12 })) }], total: { label: 48 } }, { label: '4 minutes, 12 pages each minute, 48 pages in all' }),
+  });
+
   // Grade 5: bar models and units (pictures drawn by bars.js).
   add({
     id: 'bar_model',
