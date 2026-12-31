@@ -693,6 +693,7 @@ MG.screens = (() => {
     parts_a: 'Writing the first number in tenths or hundredths', parts_b: 'Writing the second number in tenths or hundredths', whole_calc: 'Working with whole numbers', back_to_decimal: 'Writing the answer as a decimal', dec_result: 'Moving the digits',
     add_ones: 'Working with the ones', put_together: 'Putting tens and ones together', tens_digits: 'Working with the tens', tens_and_ones: 'Splitting into tens and ones', tens_part: 'Adding or taking away the tens first', ones_next: 'Then the ones',
     to_next_ten: 'Going on to the next ten', back_to_ten: 'Going back to the ten', ten_minus: 'Taking away from the ten',
+    ratio_order: 'Writing the ratio in the order asked', common_factor: 'Finding the greatest number that goes into both', divide_both: 'Dividing both numbers', times_what: 'Finding what it was multiplied by', same_times: 'Multiplying the other number too',
   };
   const STATUS = { new: ['Not started', ''], learning: ['Learning', 'learning'], solve: ['Quick solve open', 'solve'], mastered: ['Mastered', 'mastered'] };
 

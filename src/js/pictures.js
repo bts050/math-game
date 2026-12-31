@@ -28,6 +28,8 @@
 //             place-value chart lined up at the decimal point (whole and dp:
 //             how many columns each side), op before a row ("+", "×"), mark:
 //             the decimal place to ring; result ("=", "≈" or null) adds a "?" row
+//   ratio     { rows: [{ name, units, label }], ratio }  each number of a ratio as
+//             that many equal boxes, then "× ?" and its value (or "?")
 //   jump      { start, jumps: [label], dir }  a number line: from start, equal
 //             jumps (each labelled, like "+999" or "+49") to a "?"; dir 'left' for −
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
@@ -240,6 +242,15 @@ MG.pictures = (() => {
     </table></div>`;
   }
 
+  function ratioHtml(p) {
+    const q = '<span class="q">?</span>';
+    return `<div class="pic ratio">${p.rows.map((r) => `<div class="rt-row">
+      <span class="rt-term">${esc(r.units)}</span>
+      <span class="rt-boxes" aria-hidden="true">${'<i></i>'.repeat(r.units)}</span>
+      <span class="rt-times">× ?</span>
+      <span class="rt-val">${r.label === '?' ? q : esc(r.label)}</span></div>`).join('')}</div>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
@@ -252,6 +263,7 @@ MG.pictures = (() => {
     if (p.kind === 'jump') return jumpHtml(p);
     if (p.kind === 'blocks') return blocksHtml(p);
     if (p.kind === 'decimal') return decimalHtml(p);
+    if (p.kind === 'ratio') return ratioHtml(p);
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }

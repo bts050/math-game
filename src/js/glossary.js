@@ -168,6 +168,17 @@ MG.glossary = (() => {
       </svg>`,
   });
 
+  // Ratio: 3 : 5 drawn as units.
+  add({
+    id: 'ratio',
+    word: 'ratio',
+    match: 'ratios?',
+    intro: true,
+    def: 'A ratio compares amounts. 3 : 5 means 3 units of the first for every 5 units of the second.',
+    say: 'A ratio compares amounts. 3 to 5 means 3 units of the first for every 5 units of the second.',
+    picture: () => MG.bars.svg({ rows: [{ name: 'red', units: 3 }, { name: 'blue', units: 5 }] }, { label: 'Ratio 3 to 5: red has 3 units, blue has 5 units' }),
+  });
+
   // Grade 5: bar models and units (pictures drawn by bars.js).
   add({
     id: 'bar_model',
