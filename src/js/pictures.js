@@ -32,6 +32,7 @@
 //             that many equal boxes, then "× ?" and its value (or "?")
 //   ratetable { head: [label], rows: [[cell]] }  a small table of what the story
 //             gives (minutes and liters, kg and cost), "?" cells for the unknown
+//   bars      { model }  a bar model (bars.js), like a percent bar
 //   jump      { start, jumps: [label], dir }  a number line: from start, equal
 //             jumps (each labelled, like "+999" or "+49") to a "?"; dir 'left' for −
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
@@ -275,6 +276,7 @@ MG.pictures = (() => {
     if (p.kind === 'decimal') return decimalHtml(p);
     if (p.kind === 'ratio') return ratioHtml(p);
     if (p.kind === 'ratetable') return ratetableHtml(p);
+    if (p.kind === 'bars') return `<div class="pic barpic">${MG.bars.svg(p.model)}</div>`;
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }

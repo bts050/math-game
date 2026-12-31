@@ -696,6 +696,8 @@ MG.screens = (() => {
     ratio_order: 'Writing the ratio in the order asked', common_factor: 'Finding the greatest number that goes into both', divide_both: 'Dividing both numbers', times_what: 'Finding what it was multiplied by', same_times: 'Multiplying the other number too',
     rate_op: 'Choosing to multiply or divide', one_rate: 'Finding the amount for 1', one_rate_b: 'Finding the amount for 1 at the second shop', rate_calc: 'Using the rate', times_m: 'Multiplying for more units', how_many: 'Dividing to find how many',
     extra_units: 'Finding the extra units', extra_cost: 'Finding the cost of the extra units', total_cost: 'Adding the first part', total_units: 'Adding the first units', cheaper: 'Comparing the cost for 1',
+    scale_100: 'Making the bottom 100', pct_top: 'Changing the top the same way', to_hundredths: 'Counting the hundredths', pct_result: 'Writing the percentage', base_pct: 'Finding 10% or 1% first', pct_times: 'Taking that many lots',
+    part_of: 'Writing it as a fraction', sale_price: 'Taking the discount off', pct_left: 'Finding the percentage left', whole_pct: 'Finding 100%',
   };
   const STATUS = { new: ['Not started', ''], learning: ['Learning', 'learning'], solve: ['Quick solve open', 'solve'], mastered: ['Mastered', 'mastered'] };
 

@@ -38,7 +38,7 @@ MG.skills = (() => {
     { id: 'g5.decimals', band: 'g5', order: 8, name: 'Decimals', curriculum: DM, chapters: '5B ch. 9, ch. 10', icon: '🔢', status: 'ready' },
     { id: 'g5.ratio', band: 'g5', order: 9, name: 'Ratio', curriculum: DM, chapters: '5B ch. 13', icon: '⚖️', status: 'ready' },
     { id: 'g5.rate', band: 'g5', order: 10, name: 'Rate', curriculum: DM, chapters: '5B ch. 14', icon: '⏱️', status: 'ready' },
-    { id: 'g5.percentage', band: 'g5', order: 11, name: 'Percentage', curriculum: DM, chapters: '5B ch. 15', icon: '💲' },
+    { id: 'g5.percentage', band: 'g5', order: 11, name: 'Percentage', curriculum: DM, chapters: '5B ch. 15', icon: '💲', status: 'ready' },
   ].map((s) => ({ status: 'planned', priority: false, ...s }));
 
   function forBand(bandId) {

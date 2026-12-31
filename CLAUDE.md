@@ -34,7 +34,7 @@ src/
     variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
     longdiv.js          draws a long division as written on paper (divisor, dividend, quotient on top, the working underneath) from plain data
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
-    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers, number bonds (also draws the bonds in learn steps), a place-value chart, a number line with jumps, base-ten blocks (ten sticks and ones cubes) in a Tens | Ones chart (two of them with + or − between for a sum), decimals lined up at the point in a place-value chart, a ratio as rows of equal boxes, a small table of what a rate story gives; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
+    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers, number bonds (also draws the bonds in learn steps), a place-value chart, a number line with jumps, base-ten blocks (ten sticks and ones cubes) in a Tens | Ones chart (two of them with + or − between for a sum), decimals lined up at the point in a place-value chart, a ratio as rows of equal boxes, a small table of what a rate story gives, a bar model (a percent bar); things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
     templates/          one problem template per skill (pure, tested in Node)
       shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
@@ -50,6 +50,7 @@ src/
       g5_decimals.js    Decimals (the value of a digit, rounding; add and subtract, multiply and divide by a 1-digit number, all by writing the decimals as tenths or hundredths; × and ÷ by 10, 100, 1000). Numbers are made from whole counts and divided once, so they are exact
       g5_ratio.js       Ratio (write it in the order asked and divide both numbers by the greatest number that goes into both; equivalent ratios; word problems drawn as units in a bar model, with the total, one amount or the difference given, two or three people)
       g5_rate.js        Rate (the amount for 1 first, then multiply or divide; machines at a steady rate and prices per kg or meter; charges with a first part and each extra unit, forward and backward; which shop is cheaper per kg)
+      g5_percentage.js  Percentage (a fraction or decimal as hundredths, so a percentage; 10% or 1% first for a percentage of an amount; an amount as a percentage of another; discounts, forward and back to the price before)
       g5_units.js       Units method (bar model, then the book's "5 units → …, 1 unit → …" scaffold)
       g5_fractions.js   Fraction word problems (draw the units, re-split only the rest, find 1 part; forward and backward; scoops)
       g5_mixed.js       Add and subtract mixed numbers (smallest common denominator, rename, wholes and fractions apart, regroup a whole, simplest form)
@@ -57,7 +58,7 @@ src/
       g5_longdiv.js     Long division by a 2-digit number (where to start, then divide, multiply, subtract, bring down; quotient and remainder)
     ui.js               render, toast, confirm dialog, banner, read-aloud, the Players button
     sound.js            sound effects made with Web Audio (no sound files): right, wrong, perfect-score fanfare, Quick solve unlock, a click on every button
-    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, digit, decimal place, ratio, rate, bar model, unit, the rest, divisor, quotient, remainder, numerator, denominator, mixed number, simplest form)
+    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, digit, decimal place, ratio, rate, percent, bar model, unit, the rest, divisor, quotient, remainder, numerator, denominator, mixed number, simplest form)
     scratch.js          scratch pad: squared paper to write on with a finger, stylus or mouse, the step or question kept at its top; lives outside #app so redraws keep the writing
     pwa.js              service worker registration, update banner, install prompt
     screens.js          screens: who's playing, which grade?, kid home (sticker book and streak), pick your picture, sticker book, parent PIN, parent page, a kid's progress, add/edit kid
