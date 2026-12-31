@@ -25,7 +25,7 @@ MG.skills = (() => {
     { id: 'g1.subtract_from_ten', band: 'g1', order: 5, name: 'Subtract: count back and from 10', curriculum: DM, chapters: '1A ch. 4, ch. 7', icon: '➖', status: 'ready' },
     { id: 'g1.comparing_bars', band: 'g1', order: 6, name: 'Comparing with bars', curriculum: DM, chapters: '1B ch. 11', icon: '📊', status: 'ready' },
     { id: 'g1.tens_ones', band: 'g1', order: 7, name: 'Tens and ones', curriculum: DM, chapters: '1B ch. 12, ch. 16', icon: '🧮', status: 'ready' },
-    { id: 'g1.within_100', band: 'g1', order: 8, name: 'Add and subtract within 100', curriculum: DM, chapters: '1B ch. 13, ch. 17', icon: '💯' },
+    { id: 'g1.within_100', band: 'g1', order: 8, name: 'Add and subtract within 100', curriculum: DM, chapters: '1B ch. 13, ch. 17', icon: '💯', status: 'ready' },
 
     // Grade 5
     { id: 'g5.tens', band: 'g5', order: 1, name: 'Multiply and divide by tens', curriculum: DM, chapters: '5A ch. 1, ch. 3', icon: '✖️', status: 'ready' },

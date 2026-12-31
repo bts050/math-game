@@ -20,9 +20,10 @@
 //   bond      { bond: { whole, parts: [a, b] } }  a number bond, "?" for the unknown
 //   placevalue { number, op, by, cols }  the number in a place-value chart with
 //             cols columns, then "× 300" (or "÷ 60") and a "?" row for the answer
-//   blocks    { items: [{ tens, ones, label }] }  each number as ten sticks and
-//             ones cubes in a Tens | Ones chart, its label (a number or "?")
-//             underneath; tens and ones null draw "?" in both columns
+//   blocks    { items: [{ tens, ones, label }], op }  each number as ten sticks
+//             and ones cubes in a Tens | Ones chart, its label (a number or "?")
+//             underneath; tens and ones null draw "?" in both columns; op ("+"
+//             or "−") goes between two items, followed by "= ?"
 //   decimal   { rows: [{ n, op, mark }], result, whole, dp }  decimals in a
 //             place-value chart lined up at the decimal point (whole and dp:
 //             how many columns each side), op before a row ("+", "×"), mark:
@@ -209,13 +210,15 @@ MG.pictures = (() => {
   }
   function blocksHtml(p) {
     const q = '<span class="q">?</span>';
-    return `<div class="pic blocks">${p.items.map((it) => {
+    const items = p.items.map((it) => {
       const known = it.tens !== null && it.tens !== undefined;
       const b = known ? blocksSvg(it.tens, it.ones) : null;
       return `<div class="blk-item"><table class="blk-chart"><tr><th>Tens</th><th>Ones</th></tr>
         <tr><td>${known ? b.tens : q}</td><td>${known ? b.ones : q}</td></tr></table>
         <div class="blk-label">${it.label === '?' ? q : esc(it.label)}</div></div>`;
-    }).join('')}</div>`;
+    });
+    if (!p.op) return `<div class="pic blocks">${items.join('')}</div>`;
+    return `<div class="pic blocks sum">${items.join(`<div class="pic-op">${esc(p.op)}</div>`)}<div class="blk-eq"><div class="pic-op">=</div>${q}</div></div>`;
   }
 
   const WHOLE_PLACES = ['Ones', 'Tens', 'Hundreds', 'Thousands'];

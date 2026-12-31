@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/pictures.js', 'js/templates/shared.js',
-  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g1_tensones.js', 'js/templates/g5_tens.js', 'js/templates/g5_compensation.js', 'js/templates/g5_decimals.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
+  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g1_tensones.js', 'js/templates/g1_within100.js', 'js/templates/g5_tens.js', 'js/templates/g5_compensation.js', 'js/templates/g5_decimals.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
 const N = 1000;
 
 function each(skill, fn) {
@@ -106,6 +106,17 @@ test('Decimals: the numbers in a place-value chart, lined up at the point, never
     for (const r of pic.rows) assert.ok(String(r.n).replace('.', '').split('').every((c) => html.includes(`>${c}<`)));
     if (p.data.form !== 'digitValue') assert.ok(html.includes('class="q"'), 'the answer is a ?');
     if (p.data.form === 'digitValue') assert.strictEqual((html.match(/pv-mark/g) || []).length, 1, 'the digit is ringed');
+  });
+});
+
+test('Add and subtract within 100: both numbers as blocks, then "= ?"', () => {
+  each('g1.within_100', (p) => {
+    assert.strictEqual(p.picture.kind, 'blocks');
+    assert.strictEqual(p.picture.items.length, 2);
+    const html = cleanHtml(p);
+    assert.ok(html.includes('class="q"') && html.includes('pic-op'));
+    const tens = p.picture.items.reduce((n, it) => n + it.tens, 0);
+    assert.strictEqual((html.match(/class="blk-ten"/g) || []).length, 10 * tens);
   });
 });
 

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
-const MG = loadMG(['js/util.js', 'js/skills.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js']);
+const MG = loadMG(['js/util.js', 'js/skills.js', 'js/templates/shared.js', 'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g1_within100.js']);
 const MINUS = '−';
 const N = 2000;
 
@@ -232,6 +232,39 @@ test('Number bonds: every tier makes good problems, and the steps follow the met
       assert.ok(bonds.length >= 1, 'the bond is filled in the work area');
       const done = bonds[bonds.length - 1].work.bond;
       assert.ok(form === 'crossWhole' || (done.whole === W && done.parts[0] + done.parts[1] === W && !done.parts.includes('?')));
+    }
+    assert.strictEqual([...seen].sort().join(), [...kinds[tier]].sort().join(), `kinds at tier ${tier}`);
+  }
+});
+
+test('Add and subtract within 100: tens with tens, ones with ones, and the ten first when the ones go past it', () => {
+  const tpl = MG.templates['g1.within_100'];
+  const kinds = { 1: ['onesOnly', 'tensOnly'], 2: ['onesOnly', 'tensOnly', 'twoDigit'], 3: ['regroup', 'twoDigit'] };
+  for (const tier of [1, 2, 3]) {
+    const seen = new Set();
+    for (let i = 0; i < N; i++) {
+      const p = tpl.generate(tier);
+      checkCommon(p, 'g1.within_100', tier);
+      const { form, answer } = p.data;
+      seen.add(form);
+      const [a, op, b] = p.final.eq;
+      const max = tier === 1 ? 40 : 99;
+      assert.ok(a <= max && b <= max && answer <= max && answer >= 0, `${a} ${op} ${b} = ${answer} within ${max}`);
+      assert.strictEqual(p.steps[p.steps.length - 1].answer, answer, 'the last step is the answer');
+      assert.strictEqual(p.solve.answer, answer);
+      const ones = op === '+' ? (a % 10) + (b % 10) : (a % 10) - (b % 10);
+      if (form === 'regroup') {
+        assert.ok(op === '+' ? ones > 10 : ones < 0, 'the ones go past a ten');
+        assert.ok(b >= 10 && a >= 10);
+        assert.strictEqual(p.steps[0].id, 'tens_and_ones');
+        assert.ok(p.steps.some((s) => s.id === (op === '+' ? 'to_next_ten' : 'back_to_ten')));
+        assert.strictEqual(p.steps.find((s) => s.id === (op === '+' ? 'to_next_ten' : 'back_to_ten')).eq[4] % 10, 0, 'goes to a ten');
+      } else {
+        assert.ok(ones >= 0 && ones <= 9, 'the ones stay inside a ten');
+      }
+      if (form === 'tensOnly') assert.strictEqual(b % 10, 0);
+      if (form === 'onesOnly') assert.ok(b <= 9);
+      assert.strictEqual(p.picture.kind, 'blocks');
     }
     assert.strictEqual([...seen].sort().join(), [...kinds[tier]].sort().join(), `kinds at tier ${tier}`);
   }
