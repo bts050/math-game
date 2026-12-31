@@ -124,6 +124,27 @@ MG.glossary = (() => {
       <div class="term-facts"><span>3 + 2 = 5</span></div>`,
   });
 
+  // Tens and ones: the digits of 34, each with what it stands for.
+  add({
+    id: 'digit',
+    word: 'digit',
+    match: 'digits?',
+    intro: true,
+    def: 'A digit is one of the signs 0 to 9 that we write numbers with. In 34 the tens digit is 3 and the ones digit is 4.',
+    say: 'A digit is one of the signs 0 to 9 that we write numbers with. In 34, the tens digit is 3, and the ones digit is 4.',
+    picture: () => `
+      <svg class="term-svg" viewBox="0 0 300 200" role="img" aria-label="34: the tens digit 3 means 3 tens, the ones digit 4 means 4 ones.">
+        <rect x="50" y="20" width="76" height="96" rx="12" class="hl"></rect>
+        <rect x="174" y="20" width="76" height="96" rx="12" class="hl"></rect>
+        <text x="88" y="68" dy="0.36em" text-anchor="middle" class="num" style="font-size:72px">3</text>
+        <text x="212" y="68" dy="0.36em" text-anchor="middle" class="num" style="font-size:72px">4</text>
+        <text x="88" y="146" text-anchor="middle" class="lbl">tens digit</text>
+        <text x="212" y="146" text-anchor="middle" class="lbl">ones digit</text>
+        <text x="88" y="178" text-anchor="middle" class="lbl">3 tens</text>
+        <text x="212" y="178" text-anchor="middle" class="lbl">4 ones</text>
+      </svg>`,
+  });
+
   // Grade 5: bar models and units (pictures drawn by bars.js).
   add({
     id: 'bar_model',

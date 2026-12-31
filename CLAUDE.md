@@ -34,7 +34,7 @@ src/
     variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
     longdiv.js          draws a long division as written on paper (divisor, dividend, quotient on top, the working underneath) from plain data
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
-    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers, number bonds (also draws the bonds in learn steps), a place-value chart, a number line with jumps; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
+    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers, number bonds (also draws the bonds in learn steps), a place-value chart, a number line with jumps, base-ten blocks (ten sticks and ones cubes) in a Tens | Ones chart; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
     templates/          one problem template per skill (pure, tested in Node)
       shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
@@ -43,6 +43,7 @@ src/
       g1_make10.js      Add: count on and make 10 (count on 1, 2 or 3; make 10 with a number bond; two of three numbers that make 10; make the next ten, 47 + 5)
       g1_from10.js      Subtract: count back and from 10 (count back; enough ones? if not, split off a 10 and take away from it; 52 − 7 too)
       g1_compare.js     Comparing with bars (who has more, pick the bar model, how many more/fewer, find the bigger or smaller number)
+      g1_tensones.js    Tens and ones (numbers to 40, then 100: tens and ones make a number, split a number, 1 or 10 more or less, the ones told first, which is greater)
       g5_tens.js        Multiply and divide by tens (count the zeros, which way the digits move; split 300 into 3 × 100; take the same zeros off both numbers)
       g5_compensation.js Mental math by compensation (a round number close by, how far from it, work with the round number, then add or subtract to make up; 4768 + 999, 5230 − 98, 49 × 8, 25 × 99)
       g5_units.js       Units method (bar model, then the book's "5 units → …, 1 unit → …" scaffold)
@@ -52,7 +53,7 @@ src/
       g5_longdiv.js     Long division by a 2-digit number (where to start, then divide, multiply, subtract, bring down; quotient and remainder)
     ui.js               render, toast, confirm dialog, banner, read-aloud, the Players button
     sound.js            sound effects made with Web Audio (no sound files): right, wrong, perfect-score fanfare, Quick solve unlock, a click on every button
-    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, bar model, unit, the rest, divisor, quotient, remainder, numerator, denominator, mixed number, simplest form)
+    glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, digit, bar model, unit, the rest, divisor, quotient, remainder, numerator, denominator, mixed number, simplest form)
     scratch.js          scratch pad: squared paper to write on with a finger, stylus or mouse, the step or question kept at its top; lives outside #app so redraws keep the writing
     pwa.js              service worker registration, update banner, install prompt
     screens.js          screens: who's playing, which grade?, kid home (sticker book and streak), pick your picture, sticker book, parent PIN, parent page, a kid's progress, add/edit kid

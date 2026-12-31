@@ -20,6 +20,9 @@
 //   bond      { bond: { whole, parts: [a, b] } }  a number bond, "?" for the unknown
 //   placevalue { number, op, by, cols }  the number in a place-value chart with
 //             cols columns, then "× 300" (or "÷ 60") and a "?" row for the answer
+//   blocks    { items: [{ tens, ones, label }] }  each number as ten sticks and
+//             ones cubes in a Tens | Ones chart, its label (a number or "?")
+//             underneath; tens and ones null draw "?" in both columns
 //   jump      { start, jumps: [label], dir }  a number line: from start, equal
 //             jumps (each labelled, like "+999" or "+49") to a "?"; dir 'left' for −
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
@@ -186,6 +189,31 @@ MG.pictures = (() => {
     </svg></div>`;
   }
 
+  // Base-ten blocks: t sticks of ten (10 squares each) and o single cubes.
+  function blocksSvg(t, o) {
+    const s = 13; const g = 6; const h = 10 * s;
+    const cell = (x, y, cls) => `<rect x="${x}" y="${y}" width="${s}" height="${s}" class="${cls}"/>`;
+    let tens = '';
+    for (let i = 0; i < t; i++) for (let k = 0; k < 10; k++) tens += cell(1 + i * (s + g), 1 + k * s, 'blk-ten');
+    let ones = '';
+    for (let i = 0; i < o; i++) ones += cell(1 + (i % 2) * (s + g), 1 + h - s - Math.floor(i / 2) * (s + g / 2), 'blk-one');
+    const tw = Math.max(1, t) * (s + g) - g + 2; const ow = 2 * s + g + 2;
+    return {
+      tens: `<svg class="blk" viewBox="0 0 ${tw} ${h + 2}" style="width:${tw * 0.9}px" aria-hidden="true">${tens}</svg>`,
+      ones: `<svg class="blk" viewBox="0 0 ${ow} ${h + 2}" style="width:${ow * 0.9}px" aria-hidden="true">${ones}</svg>`,
+    };
+  }
+  function blocksHtml(p) {
+    const q = '<span class="q">?</span>';
+    return `<div class="pic blocks">${p.items.map((it) => {
+      const known = it.tens !== null && it.tens !== undefined;
+      const b = known ? blocksSvg(it.tens, it.ones) : null;
+      return `<div class="blk-item"><table class="blk-chart"><tr><th>Tens</th><th>Ones</th></tr>
+        <tr><td>${known ? b.tens : q}</td><td>${known ? b.ones : q}</td></tr></table>
+        <div class="blk-label">${it.label === '?' ? q : esc(it.label)}</div></div>`;
+    }).join('')}</div>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
@@ -196,9 +224,10 @@ MG.pictures = (() => {
     if (p.kind === 'bond') return `<div class="pic bond-pic">${bondSvg(p.bond, { big: true })}</div>`;
     if (p.kind === 'placevalue') return placevalueHtml(p);
     if (p.kind === 'jump') return jumpHtml(p);
+    if (p.kind === 'blocks') return blocksHtml(p);
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }
 
-  return { html, icon, bondSvg, SHAPES, COLOURS };
+  return { html, icon, bondSvg, blocksSvg, SHAPES, COLOURS };
 })();
