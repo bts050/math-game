@@ -30,6 +30,8 @@
 //             the decimal place to ring; result ("=", "≈" or null) adds a "?" row
 //   ratio     { rows: [{ name, units, label }], ratio }  each number of a ratio as
 //             that many equal boxes, then "× ?" and its value (or "?")
+//   ratetable { head: [label], rows: [[cell]] }  a small table of what the story
+//             gives (minutes and liters, kg and cost), "?" cells for the unknown
 //   jump      { start, jumps: [label], dir }  a number line: from start, equal
 //             jumps (each labelled, like "+999" or "+49") to a "?"; dir 'left' for −
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
@@ -251,6 +253,14 @@ MG.pictures = (() => {
       <span class="rt-val">${r.label === '?' ? q : esc(r.label)}</span></div>`).join('')}</div>`;
   }
 
+  function ratetableHtml(p) {
+    const cell = (c) => (c === '?' ? '<span class="q">?</span>' : esc(c));
+    return `<div class="pic ratetable"><table class="rtab" aria-hidden="true">
+      <tr>${p.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>
+      ${p.rows.map((r) => `<tr>${r.map((c) => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}
+    </table></div>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
@@ -264,6 +274,7 @@ MG.pictures = (() => {
     if (p.kind === 'blocks') return blocksHtml(p);
     if (p.kind === 'decimal') return decimalHtml(p);
     if (p.kind === 'ratio') return ratioHtml(p);
+    if (p.kind === 'ratetable') return ratetableHtml(p);
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }

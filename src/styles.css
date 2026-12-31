@@ -679,6 +679,15 @@ button.reward { cursor: pointer; }
 .rt-val { font-size: 2rem; font-weight: 800; color: var(--ink); }
 .pic.ratio .q { display: inline-block; min-width: 56px; padding: 2px 12px; border: 3px dashed var(--orange); border-radius: 12px; background: var(--yellow-soft); color: var(--orange); text-align: center; }
 @media (max-width: 600px) { .rt-row { grid-template-columns: 28px auto 46px 64px; gap: 6px; } .rt-boxes i { width: 20px; height: 26px; } .rt-term, .rt-val { font-size: 1.5rem; } .rt-times { font-size: 1.1rem; } }
+/* a table of what a rate story gives (Rate) */
+.pic.ratetable { display: flex; justify-content: center; }
+.rtab { border-collapse: collapse; font-weight: 800; }
+.rtab th { font-size: 1rem; color: var(--ink-soft); padding: 6px 18px; border-bottom: 3px solid var(--blue); }
+.rtab td { font-size: 1.9rem; text-align: center; padding: 8px 18px; color: var(--ink); }
+.rtab td + td, .rtab th + th { border-left: 2px dashed #cfd8dc; }
+.rtab tr + tr td { border-top: 1px solid #eceff1; }
+.rtab .q { display: inline-block; min-width: 56px; padding: 2px 12px; border: 3px dashed var(--orange); border-radius: 12px; background: var(--yellow-soft); color: var(--orange); }
+@media (max-width: 600px) { .rtab th { padding: 4px 8px; font-size: 0.85rem; } .rtab td { padding: 6px 8px; font-size: 1.5rem; } }
 .blk-eq { display: flex; align-items: center; gap: 14px; }
 .blk-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .blk-chart { border-collapse: collapse; }
