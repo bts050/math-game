@@ -659,6 +659,25 @@ button.reward { cursor: pointer; }
 .bond.small { width: 150px; height: 112px; }
 .bond.big { width: 280px; height: 210px; }
 .pic.bond-pic { display: flex; justify-content: center; }
+/* base-ten blocks in a Tens | Ones chart (Tens and ones) */
+.pic.blocks { display: flex; justify-content: center; flex-wrap: wrap; gap: 28px; }
+.blk-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.blk-chart { border-collapse: collapse; }
+.blk-chart th { font-size: 1rem; color: var(--ink-soft); padding: 4px 14px; border-bottom: 3px solid var(--blue); }
+.blk-chart td { padding: 10px 14px; text-align: center; vertical-align: bottom; height: 132px; min-width: 70px; }
+.blk-chart td + td { border-left: 2px dashed #cfd8dc; }
+.blk { height: 120px; display: block; margin: 0 auto; }
+.blk-ten { fill: #64b5f6; stroke: #1565c0; stroke-width: 1.5; }
+.blk-one { fill: #ffb74d; stroke: #e65100; stroke-width: 1.5; }
+.blk-label { font-size: 2.2rem; font-weight: 800; color: var(--ink); }
+.pic.blocks .q { display: inline-block; min-width: 64px; padding: 4px 14px; border: 3px dashed var(--orange); border-radius: 14px; background: var(--yellow-soft); color: var(--orange); font-size: 2rem; font-weight: 800; }
+@media (max-width: 600px) {
+  .pic.blocks { gap: 14px; }
+  .blk-chart th { padding: 3px 8px; font-size: 0.85rem; }
+  .blk-chart td { padding: 6px 8px; height: 100px; min-width: 50px; }
+  .blk { height: 90px; width: auto !important; max-width: 140px; }
+  .blk-label { font-size: 1.7rem; }
+}
 .bond line { stroke: var(--ink-soft); stroke-width: 4; }
 .bond circle { fill: #fff; stroke: var(--blue); stroke-width: 4; }
 .bond circle.unknown { fill: var(--yellow-soft); stroke: var(--orange); }

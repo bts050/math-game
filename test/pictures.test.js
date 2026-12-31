@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadMG } = require('./helpers');
 
 const MG = loadMG(['js/util.js', 'js/skills.js', 'js/bars.js', 'js/pictures.js', 'js/templates/shared.js',
-  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g5_tens.js', 'js/templates/g5_compensation.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
+  'js/templates/g1_story.js', 'js/templates/g1_missing.js', 'js/templates/g1_bonds.js', 'js/templates/g1_make10.js', 'js/templates/g1_from10.js', 'js/templates/g1_compare.js', 'js/templates/g1_tensones.js', 'js/templates/g5_tens.js', 'js/templates/g5_compensation.js', 'js/templates/g5_units.js', 'js/templates/g5_mixed.js', 'js/templates/g5_multfrac.js']);
 const N = 1000;
 
 function each(skill, fn) {
@@ -73,6 +73,28 @@ test('Units method: a card per bar row, the asked one marked', () => {
     const html = cleanHtml(p);
     assert.ok(!html.includes(`>${p.data.answer}<`), 'the answer is not shown');
   });
+});
+
+test('Tens and ones: blocks or a number line, never the answer', () => {
+  each('g1.tens_ones', (p) => {
+    const pic = p.picture;
+    const html = cleanHtml(p);
+    if (p.data.form === 'moreLess') {
+      assert.strictEqual(pic.kind, 'jump');
+      assert.strictEqual(pic.start, p.data.n);
+    } else {
+      assert.strictEqual(pic.kind, 'blocks');
+      for (const it of pic.items) {
+        if (it.tens === null) { assert.strictEqual(p.data.form, 'split'); continue; }
+        if (it.label !== '?') assert.strictEqual(it.label, 10 * it.tens + it.ones);
+        assert.strictEqual((html.match(/blk-ten/g) || []).length >= 10 * it.tens, true);
+      }
+      if (p.data.form === 'build' || p.data.form === 'onesFirst') assert.ok(!html.includes(`>${p.data.answer}<`), 'the answer is not shown');
+    }
+  });
+  const html = MG.pictures.html({ kind: 'blocks', items: [{ tens: 3, ones: 4, label: '?' }] });
+  assert.strictEqual((html.match(/class="blk-ten"/g) || []).length, 30);
+  assert.strictEqual((html.match(/class="blk-one"/g) || []).length, 4);
 });
 
 test('ten frames hold the right number of dots', () => {
