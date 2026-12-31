@@ -691,6 +691,8 @@ MG.screens = (() => {
     which_digit: 'Knowing which digit changes', new_digit: 'Changing the digit', new_number: 'Writing the new number', compare_tens: 'Comparing the tens first', compare_ones: 'Comparing the ones', pick_number: 'Picking the greater or smaller number',
     dec_place: 'Finding the place of a digit', dec_value: 'Writing the value of a digit', round_between: 'Finding the two numbers it is between', next_digit: 'Looking at the next digit', round_way: 'Rounding up or down', rounded: 'Writing the rounded number',
     parts_a: 'Writing the first number in tenths or hundredths', parts_b: 'Writing the second number in tenths or hundredths', whole_calc: 'Working with whole numbers', back_to_decimal: 'Writing the answer as a decimal', dec_result: 'Moving the digits',
+    add_ones: 'Working with the ones', put_together: 'Putting tens and ones together', tens_digits: 'Working with the tens', tens_and_ones: 'Splitting into tens and ones', tens_part: 'Adding or taking away the tens first', ones_next: 'Then the ones',
+    to_next_ten: 'Going on to the next ten', back_to_ten: 'Going back to the ten', ten_minus: 'Taking away from the ten',
   };
   const STATUS = { new: ['Not started', ''], learning: ['Learning', 'learning'], solve: ['Quick solve open', 'solve'], mastered: ['Mastered', 'mastered'] };
 

@@ -34,6 +34,7 @@ const SCRIPTS = [
   'js/templates/g1_from10.js',
   'js/templates/g1_compare.js',
   'js/templates/g1_tensones.js',
+  'js/templates/g1_within100.js',
   'js/templates/g5_tens.js',
   'js/templates/g5_compensation.js',
   'js/templates/g5_decimals.js',

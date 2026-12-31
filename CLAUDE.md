@@ -34,7 +34,7 @@ src/
     variety.js          stops problems repeating: checks each new problem against the kid's last 40 on that skill (pure, tested in Node)
     longdiv.js          draws a long division as written on paper (divisor, dividend, quotient on top, the working underneath) from plain data
     bars.js             bar-model engine: draws bar models (units, extra pieces, shading, re-split pieces, brackets) as SVG from plain data
-    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers, number bonds (also draws the bonds in learn steps), a place-value chart, a number line with jumps, base-ten blocks (ten sticks and ones cubes) in a Tens | Ones chart, decimals lined up at the point in a place-value chart; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
+    pictures.js         question-screen pictures from a problem's `picture` data: story groups, ten frames, people cards, two rows lined up to compare, fraction bars for mixed numbers, number bonds (also draws the bonds in learn steps), a place-value chart, a number line with jumps, base-ten blocks (ten sticks and ones cubes) in a Tens | Ones chart (two of them with + or − between for a sum), decimals lined up at the point in a place-value chart; things whose colour the story names (fish, balloons, marbles, flowers, sweets) are drawn as shapes ("shape:fish:orange"), since emoji look different on each device
     templates/          one problem template per skill (pure, tested in Node)
       shared.js         the problem format (read its header before writing a template); NAMES, the first names every story uses, and names(n) (never two look-alike names in one problem)
       g1_story.js       Story to equation
@@ -44,6 +44,7 @@ src/
       g1_from10.js      Subtract: count back and from 10 (count back; enough ones? if not, split off a 10 and take away from it; 52 − 7 too)
       g1_compare.js     Comparing with bars (who has more, pick the bar model, how many more/fewer, find the bigger or smaller number)
       g1_tensones.js    Tens and ones (numbers to 40, then 100: tens and ones make a number, split a number, 1 or 10 more or less, the ones told first, which is greater)
+      g1_within100.js   Add and subtract within 100 (tens with tens and ones with ones; split the second number into tens and ones, tens first, then ones; go to the ten first when the ones go past it: 36 + 27, 52 − 27)
       g5_tens.js        Multiply and divide by tens (count the zeros, which way the digits move; split 300 into 3 × 100; take the same zeros off both numbers)
       g5_compensation.js Mental math by compensation (a round number close by, how far from it, work with the round number, then add or subtract to make up; 4768 + 999, 5230 − 98, 49 × 8, 25 × 99)
       g5_decimals.js    Decimals (the value of a digit, rounding; add and subtract, multiply and divide by a 1-digit number, all by writing the decimals as tenths or hundredths; × and ÷ by 10, 100, 1000). Numbers are made from whole counts and divided once, so they are exact

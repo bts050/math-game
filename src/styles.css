@@ -668,6 +668,8 @@ button.reward { cursor: pointer; }
 .pic.bond-pic { display: flex; justify-content: center; }
 /* base-ten blocks in a Tens | Ones chart (Tens and ones) */
 .pic.blocks { display: flex; justify-content: center; flex-wrap: wrap; gap: 28px; }
+.pic.blocks.sum { align-items: center; gap: 14px; }
+.blk-eq { display: flex; align-items: center; gap: 14px; }
 .blk-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .blk-chart { border-collapse: collapse; }
 .blk-chart th { font-size: 1rem; color: var(--ink-soft); padding: 4px 14px; border-bottom: 3px solid var(--blue); }
