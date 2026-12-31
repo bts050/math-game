@@ -458,11 +458,14 @@
       <div class="actions center"><button class="btn" id="bars-check">Check my bars ✓</button></div>`;
   }
 
+  // A step with decimal: true gets a decimal point key, and ✓ moves to its own row.
   function keypadHtml() {
-    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
-    return `<div class="keypad">${keys.map((k) => {
+    const dot = !!currentStep().decimal;
+    const keys = dot ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del', 'ok'] : ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
+    return `<div class="keypad ${dot ? 'with-dot' : ''}">${keys.map((k) => {
       if (k === 'del') return '<button class="key fn" data-key="del" aria-label="Delete">⌫</button>';
       if (k === 'ok') return `<button class="key ok" data-key="ok" aria-label="Check" ${P.typed ? '' : 'disabled'}>✓</button>`;
+      if (k === '.') return '<button class="key" data-key="." aria-label="Decimal point">.</button>';
       return `<button class="key" data-key="${k}">${k}</button>`;
     }).join('')}</div>`;
   }
@@ -579,6 +582,7 @@
     const st = currentStep();
     if (st.kind !== 'number') return;
     if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+    else if ((e.key === '.' || e.key === ',') && st.decimal) pressKey('.');
     else if (e.key === 'Backspace') pressKey('del');
     else if (e.key === 'Enter') { e.preventDefault(); pressKey('ok'); }
     else return;
@@ -589,6 +593,7 @@
     if (P.phase !== 'step' || P.pop) return;
     if (k === 'del') P.typed = P.typed.slice(0, -1);
     else if (k === 'ok') { if (P.typed) return check(Number(P.typed)); return; }
+    else if (k === '.') { if (!P.typed.includes('.') && P.typed.length < (currentStep().maxDigits || 3) - 1) P.typed = (P.typed || '0') + '.'; }
     else if (P.typed.length < (currentStep().maxDigits || 3)) P.typed = (P.typed === '0' ? '' : P.typed) + k;
     draw();
   }

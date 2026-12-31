@@ -689,6 +689,8 @@ MG.screens = (() => {
     more: 'Telling who has more', bar_pick: 'Picking the bar model that fits the story', ld_start: 'Choosing where to start dividing', ld_divide: 'Finding each digit of the quotient', ld_multiply: 'Multiplying by the divisor', ld_subtract: 'Subtracting', ld_bring_down: 'Bringing down the next digit', ld_answer: 'Writing the quotient and remainder', per_one: 'Pieces in 1 whole', pieces: 'Counting all the pieces', groups: 'Grouping the pieces',
     tens_value: 'Finding what the tens are worth', tens_ones_add: 'Putting tens and ones together', tens_first: 'Writing the tens digit first', tens_digit: 'Finding the tens digit', ones_left: 'Finding the ones',
     which_digit: 'Knowing which digit changes', new_digit: 'Changing the digit', new_number: 'Writing the new number', compare_tens: 'Comparing the tens first', compare_ones: 'Comparing the ones', pick_number: 'Picking the greater or smaller number',
+    dec_place: 'Finding the place of a digit', dec_value: 'Writing the value of a digit', round_between: 'Finding the two numbers it is between', next_digit: 'Looking at the next digit', round_way: 'Rounding up or down', rounded: 'Writing the rounded number',
+    parts_a: 'Writing the first number in tenths or hundredths', parts_b: 'Writing the second number in tenths or hundredths', whole_calc: 'Working with whole numbers', back_to_decimal: 'Writing the answer as a decimal', dec_result: 'Moving the digits',
   };
   const STATUS = { new: ['Not started', ''], learning: ['Learning', 'learning'], solve: ['Quick solve open', 'solve'], mastered: ['Mastered', 'mastered'] };
 

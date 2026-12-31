@@ -145,6 +145,29 @@ MG.glossary = (() => {
       </svg>`,
   });
 
+  // Decimals: the places after the decimal point.
+  add({
+    id: 'decimal_place',
+    word: 'decimal place',
+    match: 'decimal places?',
+    intro: true,
+    def: 'A decimal place is a place after the decimal point: tenths, then hundredths, then thousandths. 3.47 has 2 decimal places.',
+    say: 'A decimal place is a place after the decimal point: tenths, then hundredths, then thousandths. 3 point 4 7 has 2 decimal places.',
+    picture: () => `
+      <svg class="term-svg" viewBox="0 0 300 200" role="img" aria-label="3.47: 4 is in the tenths place, 7 in the hundredths place.">
+        <rect x="130" y="20" width="64" height="96" rx="12" class="hl"></rect>
+        <rect x="204" y="20" width="64" height="96" rx="12" class="hl"></rect>
+        <text x="62" y="68" dy="0.36em" text-anchor="middle" class="num" style="font-size:72px">3</text>
+        <text x="106" y="68" dy="0.36em" text-anchor="middle" class="num" style="font-size:72px">.</text>
+        <text x="162" y="68" dy="0.36em" text-anchor="middle" class="num" style="font-size:72px">4</text>
+        <text x="236" y="68" dy="0.36em" text-anchor="middle" class="num" style="font-size:72px">7</text>
+        <text x="62" y="146" text-anchor="middle" class="lbl">ones</text>
+        <text x="162" y="146" text-anchor="middle" class="lbl">tenths</text>
+        <text x="236" y="146" text-anchor="middle" class="lbl">hundredths</text>
+        <text x="199" y="182" text-anchor="middle" class="lbl">2 decimal places</text>
+      </svg>`,
+  });
+
   // Grade 5: bar models and units (pictures drawn by bars.js).
   add({
     id: 'bar_model',

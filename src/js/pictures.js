@@ -23,6 +23,10 @@
 //   blocks    { items: [{ tens, ones, label }] }  each number as ten sticks and
 //             ones cubes in a Tens | Ones chart, its label (a number or "?")
 //             underneath; tens and ones null draw "?" in both columns
+//   decimal   { rows: [{ n, op, mark }], result, whole, dp }  decimals in a
+//             place-value chart lined up at the decimal point (whole and dp:
+//             how many columns each side), op before a row ("+", "×"), mark:
+//             the decimal place to ring; result ("=", "≈" or null) adds a "?" row
 //   jump      { start, jumps: [label], dir }  a number line: from start, equal
 //             jumps (each labelled, like "+999" or "+49") to a "?"; dir 'left' for −
 //   longdiv   { layout }  a long division as written on paper (longdiv.js)
@@ -214,6 +218,25 @@ MG.pictures = (() => {
     }).join('')}</div>`;
   }
 
+  const WHOLE_PLACES = ['Ones', 'Tens', 'Hundreds', 'Thousands'];
+  const DEC_PLACES = ['Tenths', 'Hundredths', 'Thousandths'];
+  function decimalHtml(p) {
+    const heads = [...WHOLE_PLACES.slice(0, p.whole).reverse(), '', ...DEC_PLACES.slice(0, p.dp)];
+    const cols = heads.length + 1;
+    const row = (r) => {
+      const [w, d = ''] = String(r.n).split('.');
+      const ws = w.padStart(p.whole, ' ').split('');
+      const ds = d.padEnd(p.dp, ' ').split('');
+      const cell = (c, k) => `<td class="${r.mark === k ? 'pv-mark' : ''}">${c.trim()}</td>`;
+      return `<tr><td class="pv-sign">${r.op ? esc(r.op) : ''}</td>${ws.map((c) => cell(c, 0)).join('')}<td class="pv-dot">${d ? '.' : ''}</td>${ds.map((c, i) => cell(c, i + 1)).join('')}</tr>`;
+    };
+    return `<div class="pic placevalue"><table class="pv dec" aria-hidden="true">
+      <tr><th></th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>
+      ${p.rows.map(row).join('')}
+      ${p.result ? `<tr><td class="pv-q" colspan="${cols}">${esc(p.result)} <span class="q">?</span></td></tr>` : ''}
+    </table></div>`;
+  }
+
   function html(p) {
     if (!p) return '';
     if (p.kind === 'groups') return groupsHtml(p);
@@ -225,6 +248,7 @@ MG.pictures = (() => {
     if (p.kind === 'placevalue') return placevalueHtml(p);
     if (p.kind === 'jump') return jumpHtml(p);
     if (p.kind === 'blocks') return blocksHtml(p);
+    if (p.kind === 'decimal') return decimalHtml(p);
     if (p.kind === 'longdiv') return `<div class="pic longdiv">${MG.longdiv.html(p.layout)}</div>`;
     return '';
   }
