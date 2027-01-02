@@ -27,7 +27,8 @@ src/
     skills.js           grade bands and the 19-skill catalogue (curriculum + chapters per skill)
     avatars.js          avatar list (emoji from Unicode 12 or older, no joined emoji, so they show on Android and Windows; new ones at the end)
     safety.js           rules for bringing removed players back (30 days), the parent PIN and the grown-ups' note about unprotected saves or a due backup (pure, tested in Node)
-    storage.js          IndexedDB: stores, kids, sessions, backup export, merge writes
+    coins.js            coins and real-life prizes: what a problem pays, the wallet (earned − given prizes, asked ones held), example prizes (pure, tested in Node)
+    storage.js          IndexedDB: stores, kids, sessions, prizes and spends, backup export, merge writes
     backup.js           backup file format, validation, combine rules (pure, tested in Node)
     progress.js         stars, tier moves, solve-mode unlock, mastery, most-missed step (pure, tested in Node)
     rewards.js          sticker book (a sticker every 25 stars), daily streak, the last 7 days (pure, tested in Node)
@@ -61,7 +62,7 @@ src/
     glossary.js         math words kids can tap for a picture and meaning (part, whole, number bond, related facts, equation, digit, decimal place, ratio, rate, percent, bar model, unit, the rest, divisor, quotient, remainder, numerator, denominator, mixed number, simplest form)
     scratch.js          scratch pad: squared paper to write on with a finger, stylus or mouse, the step or question kept at its top; lives outside #app so redraws keep the writing
     pwa.js              service worker registration, update banner, install prompt
-    screens.js          screens: who's playing, which grade?, kid home (sticker book and streak), pick your picture, sticker book, parent PIN, parent page, a kid's progress, add/edit kid
+    screens.js          screens: who's playing, which grade?, kid home (sticker book, coins and streak), pick your picture, sticker book, prizes (kid), add/edit prize, parent PIN, parent page, a kid's progress, add/edit kid
     play.js             skill screen (pick a mode) and the play screen that runs any template
     back.js             the device's Back (Android back swipe): goes one screen back inside the game, asks before leaving a problem
     app.js              screen switching, sittings (sessions), boot. Must be last.
@@ -106,6 +107,7 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 - **Story names:** every template takes its names from `MG.tpl.names(n)` in `shared.js`. Stories never use he/she/his/her, so any name fits any story (`test/names.test.js` checks).
 - **No repeats:** `variety.js` rejects a new problem that is the same as, or has the same numbers as, one of the kid's last 40 on that skill (read back from saved attempts, so it holds across sittings), and the same story frame as the last 4. Word-problem templates name their story frame in `data.frame`. A new story frame goes at the end of its list (frame ids are list positions).
 - **Stickers and streak** (`rewards.js`): worked out from saved attempts, never stored. Every 25 stars (all skills, both grades) earns a sticker (76 in `STICKERS`, dogs and rhino first). The sticker earned is recorded on that attempt (`sticker`, its name); attempts from before 2026-12-23 have no `sticker` field and count through the old order (`FIRST_ORDER`), so a sticker once earned never changes, after restores too. New stickers can go anywhere in `STICKERS`; never rename one or change `FIRST_ORDER`. A day with at least 5 finished problems counts toward the streak; missed days pause it and never reset it. The kid home shows both; finishing a problem can pop up "Quick solve unlocked!", "New sticker!" and "N-day streak!" badges, one after another.
+- **Coins and prizes** (`coins.js`): every finished problem pays coins, stored on its attempt as `coins`: 1 per star, +1 at level 2, +2 at level 3, +1 for a mistake put right (learn mode: a wrong try with nothing shown; Quick solve: right on the second try). Attempts from before coins (no `coins` field) count 1 coin per star: the starting coins, worked out, so never given twice. The grown-up sets prizes and prices on the parent page (6 examples with fixed ids to start). A kid asks for a prize on their coins screen (a `spends` record, status 'asked', which holds the coins); the grown-up says yes or not now on the parent page (behind the PIN), and only a yes ('given') takes the coins off. The balance is worked out, never stored. A later pet spends from the same store with its own `kind`. Backups carry prizes and spends; a 'given' request never goes back (rules in `backup.js`).
 - **Scratch pad:** a ✏️ Scratch pad button sits in the bottom corner of every play screen (both modes, question screen too); on a phone it sits in the question card under 🔊 instead, so it never covers the keypad. It opens squared paper. At the top is the learn step the kid is on (its label, prompt, equation as filled so far, and the nudge if showing), with a button to switch to the whole problem; where there is no step (question screen, Quick solve, the end) it shows the problem. Tools: pencil and two pens, eraser, undo, clear (undo brings it back). The writing stays while the pad is closed and reopened and is wiped for each new problem; it is never saved. Once a stylus touches the paper, finger touches are ignored (a resting hand). Keys typed while it is open do not reach the answer; Escape closes it.
 - **Back swipe** (`back.js`): goes one screen back, like the ← button, instead of leaving the game; part-way through a problem it asks "Stop playing?" first. On iPhone and iPad the game reads the swipe itself, because iOS would cover the screen with a picture of the previous one for up to 3 seconds. A new screen needs a `#back`, `#cancel` or `#done` button for this to work.
 - **Unfinished problem** (draft, in `play.js`): once a kid has started a problem it is saved after every tap. It comes back through **Keep going** on the kid home, or by opening the same skill and mode, also after the game was closed. One per kid; finishing the problem drops it in the same transaction that saves the attempt. A draft from another template `VERSION` is ignored.
@@ -130,14 +132,16 @@ Stored as band + skill + tier so later grades slot in without data changes. Each
 4. Add it to `test/templates.test.js`: generate thousands per tier and check ranges, that every equation holds, and that the steps agree with the answer.
 5. Bump the template's `VERSION` whenever its problems change meaning (it is stored with each attempt).
 
-## Stored data (IndexedDB `math-game`, schema 1)
+## Stored data (IndexedDB `math-game`, schema 2)
 
 | Store | Key | Fields |
 | --- | --- | --- |
 | kids | id | display_name, avatar, settings {read_aloud, sound, timer}, created_at, updated_at, removed_at (set while a removed player can still be brought back; missing or null otherwise) (no grade: chosen each time they play) |
 | sessions | id | kid_id, band, started_at, ended_at |
-| attempts | id | kid_id, session_id, skill_id, tier, next_tier (tier after this problem's move; where the kid starts next time), mode (process/solve), problem (the whole generated problem, so it can be replayed), steps [{id, wrong, nudges, shown}], setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version (skill@version), sticker (name of the sticker this problem earned, or null; missing on attempts saved before 2026-12-23), created_at |
+| attempts | id | kid_id, session_id, skill_id, tier, next_tier (tier after this problem's move; where the kid starts next time), mode (process/solve), problem (the whole generated problem, so it can be replayed), steps [{id, wrong, nudges, shown}], setup_correct, first_try_correct, hints_used, stars, duration_ms, template_version (skill@version), sticker (name of the sticker this problem earned, or null; missing on attempts saved before 2026-12-23), coins (what it paid; missing on attempts saved before 2027-01-02, which count 1 per star), created_at |
 | skill_overrides | [kid_id, skill_id] | unlocked, start_tier, updated_at |
+| prizes (schema 2) | id | name, emoji, cost, created_at, updated_at, removed_at (examples have ids example-1 … example-6) |
+| spends (schema 2) | id | kid_id, kind ('prize'), item_id, name, emoji, cost, status (asked, given, declined, cancelled), created_at, updated_at, decided_at |
 | meta | key | device_name, last_backup_at, last_band:<kid id>, seen_terms:<kid id>, parent_pin, pin_reset_asked_at, draft:<kid id> (not in backups) |
 
 Ids are random UUIDs made on the device. Restore combines by id and never deletes or removes a player; it brings back a removed one if the backup has them (rules at the top of `backup.js`).

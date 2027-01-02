@@ -12,6 +12,7 @@
 
 MG.screens = (() => {
   const { $, $$, esc, render, toast, confirm, avatarHtml } = MG.ui;
+  const coinWord = (n) => (n === 1 ? 'coin' : 'coins');
   const HOLD_MS = 3000;
 
   // ---------------- Who's playing ----------------
@@ -37,6 +38,7 @@ MG.screens = (() => {
             <h2>No players yet</h2>
             <p class="muted">Grown-ups: press and hold the ⚙️ button for 3 seconds to add players, or to restore a backup.</p>
           </div>`}
+        <div class="note prize-note" id="prize-note" hidden></div>
         <div class="note warn save-note" id="save-note" hidden></div>
       </div>`);
 
@@ -45,6 +47,17 @@ MG.screens = (() => {
     });
     wireGear();
     showSaveNote(kids.length);
+    showPrizeNote(kids);
+  }
+
+  // Tells grown-ups when a kid has asked for a prize.
+  async function showPrizeNote(kids) {
+    const ids = new Set(kids.map((k) => k.id));
+    const n = (await MG.storage.askedSpends()).filter((s) => ids.has(s.kid_id)).length;
+    const el = $('#prize-note');
+    if (!n || !el) return;
+    el.textContent = `🎁 Grown-ups: ${n === 1 ? 'a prize is' : `${n} prizes are`} waiting for your yes. Hold the ⚙️ for 3 seconds.`;
+    el.hidden = false;
   }
 
   // A note for grown-ups when the saves aren't protected or a backup is due.
@@ -205,6 +218,7 @@ MG.screens = (() => {
     const all = await MG.storage.getAllByKid('attempts', k.id);
     const book = MG.rewards.book(all);
     const st = MG.rewards.streak(all, MG.rewards.dayKey(MG.util.nowIso()));
+    const wallet = await MG.storage.walletFor(k.id);
     const draft = await MG.play.draftFor(k.id);
     const unfinished = draft && draft.band === bandId ? draft : null;
     const rewards = `
@@ -212,6 +226,10 @@ MG.screens = (() => {
         <button class="reward" id="stickers">
           <span class="r-icon" aria-hidden="true">${book.count ? book.earned[book.count - 1].emoji : '📒'}</span>
           <span class="r-text"><b>Sticker book</b><span class="muted small">${book.count} ${book.count === 1 ? 'sticker' : 'stickers'}${book.next ? ` · ${book.toNext} ★ to the next` : ' · all collected!'}</span></span>
+        </button>
+        <button class="reward" id="prizes">
+          <span class="r-icon" aria-hidden="true">🪙</span>
+          <span class="r-text"><b>${wallet.balance} ${coinWord(wallet.balance)}</b><span class="muted small">Prizes to save up for</span></span>
         </button>
         <div class="reward ${st.todayDone ? 'done' : ''}">
           <span class="r-icon" aria-hidden="true">🔥</span>
@@ -250,6 +268,7 @@ MG.screens = (() => {
     if (unfinished) $('#keep-going').onclick = () => MG.app.go('play', { kidId: k.id, band: bandId, skillId: unfinished.skillId, mode: unfinished.mode, tier: unfinished.tier });
     $('#my-avatar').onclick = () => MG.app.go('avatar', { kidId: k.id, band: bandId });
     $('#stickers').onclick = () => MG.app.go('stickers', { kidId: k.id, band: bandId });
+    $('#prizes').onclick = () => MG.app.go('prizes', { kidId: k.id, band: bandId });
     const sp = $('#speak');
     if (sp) sp.onclick = () => MG.ui.speak(`Hi ${k.display_name}! ${greeting}`);
     $$('[data-skill]').forEach((b) => {
@@ -425,12 +444,38 @@ MG.screens = (() => {
     const now = MG.util.nowIso();
     const backupDue = kids.length > 0 && MG.safety.backupDue(lastBackup, now);
 
+    const wallets = {};
+    for (const k of kids) wallets[k.id] = await MG.storage.walletFor(k.id);
+    const prizeList = await MG.storage.listPrizes();
+    const asked = (await MG.storage.askedSpends()).filter((s) => wallets[s.kid_id]);
+    const kidById = Object.fromEntries(kids.map((k) => [k.id, k]));
+    const askedRows = asked.map((s) => {
+      const k = kidById[s.kid_id];
+      const w = wallets[s.kid_id];
+      return `
+      <div class="row">
+        ${avatarHtml(k.avatar, 'sm')}
+        <div class="grow">
+          <div class="title">${esc(k.display_name)} asks for ${s.emoji} ${esc(s.name)}</div>
+          <div class="muted small">🪙 ${s.cost} ${coinWord(s.cost)} · ${esc(k.display_name)} has ${w.balance} · asked ${esc(MG.util.formatDate(s.created_at))}</div>
+        </div>
+        <button class="btn" data-give="${esc(s.id)}">Say yes</button>
+        <button class="btn secondary" data-decline="${esc(s.id)}">Not now</button>
+      </div>`;
+    }).join('');
+    const prizeRows = prizeList.map((p) => `
+      <div class="row">
+        <span class="prize-e" aria-hidden="true">${p.emoji}</span>
+        <div class="grow"><div class="title">${esc(p.name)}</div><div class="muted small">🪙 ${p.cost} ${coinWord(p.cost)}</div></div>
+        <button class="btn secondary" data-prize="${esc(p.id)}">Edit</button>
+      </div>`).join('');
+
     const kidRows = kids.map((k) => `
       <div class="row">
         ${avatarHtml(k.avatar, 'sm')}
         <div class="grow">
           <div class="title">${esc(k.display_name)}</div>
-          <div class="muted small">Read-aloud ${k.settings?.read_aloud ? 'on' : 'off'} · sounds ${k.settings?.sound === false ? 'off' : 'on'} · timer ${k.settings?.timer ? 'on' : 'off'}</div>
+          <div class="muted small">🪙 ${wallets[k.id].balance} ${coinWord(wallets[k.id].balance)} · read-aloud ${k.settings?.read_aloud ? 'on' : 'off'} · sounds ${k.settings?.sound === false ? 'off' : 'on'} · timer ${k.settings?.timer ? 'on' : 'off'}</div>
         </div>
         <button class="btn" data-progress="${esc(k.id)}">Progress</button>
         <button class="btn secondary" data-edit="${esc(k.id)}">Edit</button>
@@ -482,6 +527,14 @@ MG.screens = (() => {
             <button class="btn secondary" id="change-pin">Change parent PIN</button>
           </div>
         </section>
+        <section class="panel">
+          <h2>Coins and prizes</h2>
+          ${askedRows ? `<h3>Waiting for your yes</h3>${askedRows}` : ''}
+          <p class="muted">Kids earn coins for every problem: 1 coin per star, 1 more at level 2 and 2 more at level 3, and 1 more for putting a mistake right. They ask for a prize on their coins screen; the coins come off when you say yes here.</p>
+          <h3>Prizes</h3>
+          ${prizeRows || '<p class="muted">No prizes yet.</p>'}
+          <div class="actions"><button class="btn" id="add-prize">＋ Add a prize</button></div>
+        </section>
         ${removed.length ? `
         <section class="panel">
           <h2>Removed players</h2>
@@ -520,6 +573,27 @@ MG.screens = (() => {
     $('#done').onclick = () => MG.app.go('who');
     $('#add').onclick = () => MG.app.go('kidForm', {});
     $('#change-pin').onclick = () => MG.app.go('pin', { change: true });
+    $('#add-prize').onclick = () => MG.app.go('prizeForm', {});
+    $$('[data-prize]').forEach((b) => { b.onclick = () => MG.app.go('prizeForm', { prizeId: b.dataset.prize }); });
+    $$('[data-give]').forEach((b) => {
+      b.onclick = async () => {
+        const s = await MG.storage.getSpend(b.dataset.give);
+        const k = s && kidById[s.kid_id];
+        if (!k || s.status !== 'asked') return parent();
+        const w = await MG.storage.walletFor(k.id);
+        if (!MG.coins.canGive(w, s)) return parent({ notice: { kind: 'warn', text: `${k.display_name} has ${w.balance} coins, not enough for ${s.name} any more.` } });
+        await MG.storage.saveSpend(MG.coins.decide(s, 'given', MG.util.nowIso()));
+        const left = w.balance - s.cost;
+        parent({ notice: { kind: 'ok', text: `${k.display_name} gets ${s.name}. ${left} ${coinWord(left)} left.` } });
+      };
+    });
+    $$('[data-decline]').forEach((b) => {
+      b.onclick = async () => {
+        const s = await MG.storage.getSpend(b.dataset.decline);
+        if (s && s.status === 'asked') await MG.storage.saveSpend(MG.coins.decide(s, 'declined', MG.util.nowIso()));
+        parent({ notice: { text: s ? `Said not now to ${s.name}. The coins are free to use again.` : 'That request is gone.' } });
+      };
+    });
     $$('[data-bring-back]').forEach((b) => {
       b.onclick = async () => {
         const k = await MG.storage.bringBackKid(b.dataset.bringBack);
@@ -710,6 +784,7 @@ MG.screens = (() => {
     const wk = MG.rewards.week(all, now);
     const book = MG.rewards.book(all);
     const st = MG.rewards.streak(all, MG.rewards.dayKey(now));
+    const wallet = await MG.storage.walletFor(k.id);
     const bands = [];
     for (const band of Object.values(MG.skills.BANDS)) {
       const rows = [];
@@ -747,12 +822,149 @@ MG.screens = (() => {
             <div class="stat"><b>${wk.minutes}</b><span>minutes</span></div>
             <div class="stat"><b>🔥 ${st.days}</b><span>streak days</span></div>
             <div class="stat"><b>${book.count}</b><span>stickers</span></div>
+            <div class="stat"><b>🪙 ${wallet.balance}</b><span>coins now</span></div>
           </div>
+          <p class="muted small">Coins: ${wallet.earned} earned in all, ${wallet.spent} spent on prizes${wallet.held ? `, ${wallet.held} waiting for your yes` : ''}.</p>
           <p class="muted small">Progress on this device only. To see both devices together, restore the other device’s backup here.</p>
         </section>
         ${bands.join('') || '<p class="muted">No problems played yet.</p>'}
       </div>`);
     $('#back').onclick = () => MG.app.go('parent');
+  }
+
+  // ---------------- Coins and prizes (kid) ----------------
+  // The kid's coins and the prizes a grown-up set. Asking for one holds its
+  // coins; they come off when a grown-up says yes on the parent page.
+  async function prizes({ kidId, band }) {
+    const k = (await MG.storage.listKids()).find((x) => x.id === kidId);
+    if (!k) return MG.app.go('who');
+    MG.sound.forKid(k);
+    const w = await MG.storage.walletFor(k.id);
+    const list = await MG.storage.listPrizes();
+    const mine = await MG.storage.spendsFor(k.id);
+    const waiting = mine.filter((s) => s.status === 'asked');
+    const got = mine.filter((s) => s.status === 'given').slice(0, 6);
+    const askedFor = new Set(waiting.map((s) => s.item_id));
+    const cards = list.map((p) => {
+      let foot;
+      if (askedFor.has(p.id)) foot = '<span class="chip solve">Asked ✓</span>';
+      else if (MG.coins.canAsk(w, p.cost)) foot = `<button class="btn" data-ask="${esc(p.id)}">Ask for it</button>`;
+      else {
+        const have = Math.max(0, Math.min(p.cost, w.free));
+        foot = `<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="${p.cost}" aria-valuenow="${have}"><span style="width:${Math.round((100 * have) / p.cost)}%"></span></div>
+          <span class="muted small">${p.cost - have} more ${coinWord(p.cost - have)}</span>`;
+      }
+      return `
+        <div class="prize-card ${askedFor.has(p.id) ? 'asked' : ''}">
+          <span class="prize-e" aria-hidden="true">${p.emoji}</span>
+          <span class="prize-name">${esc(p.name)}</span>
+          <span class="prize-cost">🪙 ${p.cost}</span>
+          ${foot}
+        </div>`;
+    }).join('');
+    const waitRows = waiting.map((s) => `
+      <div class="row">
+        <span class="prize-e" aria-hidden="true">${s.emoji}</span>
+        <div class="grow"><div class="title">${esc(s.name)}</div><div class="muted small">🪙 ${s.cost} · waiting for a grown-up to say yes</div></div>
+        <button class="btn secondary" data-cancel="${esc(s.id)}">Take back</button>
+      </div>`).join('');
+    render(`
+      <div class="screen">
+        <div class="topbar">
+          <button class="icon-btn" id="back" aria-label="Back to the skill map">←</button>
+          <div class="hello">
+            ${avatarHtml(k.avatar, 'sm')}
+            <div><h1>🪙 ${w.balance} ${coinWord(w.balance)}</h1><div class="muted">${w.held ? `${w.held} saved for prizes you asked for` : 'Harder levels earn more coins.'}</div></div>
+          </div>
+          ${MG.ui.playersBtn()}
+        </div>
+        ${waiting.length ? `<section class="panel"><h2>You asked for</h2>${waitRows}</section>` : ''}
+        ${list.length ? `<div class="prize-grid">${cards}</div>` : '<div class="note">No prizes yet. Ask a grown-up to add some on the parent page.</div>'}
+        ${got.length ? `<section class="panel"><h2>Prizes you got</h2><div class="got-list">${got.map((s) => `<span class="chip">${s.emoji} ${esc(s.name)}</span>`).join(' ')}</div></section>` : ''}
+      </div>`);
+    const again = () => MG.app.go('prizes', { kidId, band });
+    $('#back').onclick = () => MG.app.go(band ? 'kid' : 'grade', { kidId: k.id, band });
+    $$('[data-ask]').forEach((b) => {
+      b.onclick = async () => {
+        const p = list.find((x) => x.id === b.dataset.ask);
+        const ok = await confirm({
+          title: `Ask for ${p.name}?`,
+          body: `It costs ${p.cost} coins. A grown-up says yes on the parent page, and then the coins come off.`,
+          ok: 'Ask',
+        });
+        if (!ok || MG.app.state.screen !== 'prizes') return;
+        const now = await MG.storage.walletFor(k.id);
+        if (MG.coins.canAsk(now, p.cost)) {
+          await MG.storage.saveSpend(MG.coins.ask(k.id, p, MG.util.nowIso(), MG.util.uuid()));
+          toast('Asked! A grown-up will say yes soon.', 3000);
+        }
+        again();
+      };
+    });
+    $$('[data-cancel]').forEach((b) => {
+      b.onclick = async () => {
+        const s = await MG.storage.getSpend(b.dataset.cancel);
+        if (s && s.status === 'asked') await MG.storage.saveSpend(MG.coins.decide(s, 'cancelled', MG.util.nowIso()));
+        again();
+      };
+    });
+  }
+
+  // ---------------- Parent page: add or edit a prize ----------------
+  async function prizeForm({ prizeId }) {
+    MG.sound.forKid(null);
+    const existing = prizeId ? (await MG.storage.listPrizes()).find((p) => p.id === prizeId) : null;
+    const p = existing || { name: '', cost: 50, emoji: MG.coins.PRIZE_EMOJI[0] };
+    const opts = MG.coins.PRIZE_EMOJI.map((e, i) => `
+      <input type="radio" name="prize-emoji" id="pe-${i}" value="${e}" ${e === p.emoji ? 'checked' : ''}>
+      <label for="pe-${i}" aria-label="Picture ${i + 1}">${e}</label>`).join('');
+    render(`
+      <div class="screen">
+        <div class="topbar">
+          <button class="icon-btn" id="cancel" aria-label="Back">←</button>
+          <h1>${existing ? 'Edit a prize' : 'Add a prize'}</h1>
+        </div>
+        <form class="panel" id="prize-form" autocomplete="off">
+          <div class="field">
+            <label class="label" for="prize-name">Prize</label>
+            <input class="text-input" id="prize-name" maxlength="40" required value="${esc(p.name)}" placeholder="For example: a trip to the park">
+          </div>
+          <div class="field">
+            <label class="label" for="prize-cost">Price in coins</label>
+            <input class="text-input" id="prize-cost" type="number" inputmode="numeric" min="1" max="${MG.coins.MAX_COST}" step="1" required value="${p.cost}">
+            <p class="muted small">A problem earns 1 to 6 coins, so about 10 problems a day make 30 to 40 coins.</p>
+          </div>
+          <div class="field">
+            <span class="label">Picture</span>
+            <div class="avatar-pick prize-pick">${opts}</div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn">${existing ? 'Save' : 'Add prize'}</button>
+            <button type="button" class="btn secondary" id="cancel2">Cancel</button>
+            ${existing ? '<button type="button" class="btn danger" id="remove" style="margin-left:auto">Remove prize</button>' : ''}
+          </div>
+        </form>
+      </div>`);
+    const back = () => MG.app.go('parent');
+    $('#cancel').onclick = back;
+    $('#cancel2').onclick = back;
+    if (!existing) $('#prize-name').focus();
+    $('#prize-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const c = MG.coins.checkPrize({ name: $('#prize-name').value, cost: $('#prize-cost').value, emoji: ($('input[name="prize-emoji"]:checked') || {}).value });
+      if (!c.ok) return toast(c.error, 3000);
+      await MG.storage.savePrize({ ...(existing || {}), ...c.prize });
+      MG.app.go('parent', { notice: { kind: 'ok', text: `${existing ? 'Saved' : 'Added'} ${c.prize.name}.` } });
+    };
+    const rm = $('#remove');
+    if (rm) {
+      rm.onclick = async () => {
+        const ok = await confirm({ title: `Remove ${existing.name}?`, body: 'Kids can no longer ask for it. Requests already waiting for your yes stay on the parent page.', ok: 'Remove', danger: true });
+        if (!ok) return;
+        await MG.storage.removePrize(existing.id);
+        MG.app.go('parent', { notice: { text: `Removed ${existing.name}.` } });
+      };
+    }
   }
 
   // ---------------- Add or edit a kid ----------------
@@ -847,5 +1059,5 @@ MG.screens = (() => {
     }
   }
 
-  return { who, grade, kid, avatar, stickers, pin, parent, progress, kidForm };
+  return { who, grade, kid, avatar, stickers, prizes, prizeForm, pin, parent, progress, kidForm };
 })();

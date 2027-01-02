@@ -2,11 +2,13 @@
 // anywhere. Every record id is a random UUID made on the device, so records
 // from two devices never clash when a backup is combined.
 //
-// Stores (schema version 1):
+// Stores (schema version 2):
 //   kids            keyPath id         one record per kid (removed_at: hidden, can be brought back; see safety.js)
 //   sessions        keyPath id         one sitting at the game, in one band (index kid_id)
 //   attempts        keyPath id         one problem played (index kid_id)
 //   skill_overrides keyPath [kid_id, skill_id]  a parent's per-skill change
+//   prizes          keyPath id         real-life prizes a grown-up set, with their coin price (schema 2; see coins.js)
+//   spends          keyPath id         a prize a kid asked for, and whether a grown-up said yes (index kid_id; schema 2)
 //   meta            keyPath key        device settings: device_name, last_backup_at,
 //                                      last_band:<kid id> (grade last picked, this device only),
 //                                      seen_terms:<kid id> (math words already introduced),
@@ -19,11 +21,11 @@
 
 MG.storage = (() => {
   const DB_NAME = 'math-game';
-  const DB_VERSION = 1;
-  const DATA_STORES = ['kids', 'sessions', 'attempts', 'skill_overrides'];
+  const DB_VERSION = 2;
+  const DATA_STORES = ['kids', 'sessions', 'attempts', 'skill_overrides', 'prizes', 'spends'];
   let dbPromise = null;
 
-  function upgrade(db, old) {
+  function upgrade(db, old, tx) {
     if (old < 1) {
       db.createObjectStore('kids', { keyPath: 'id' });
       const sessions = db.createObjectStore('sessions', { keyPath: 'id' });
@@ -35,6 +37,13 @@ MG.storage = (() => {
       overrides.createIndex('kid_id', 'kid_id');
       db.createObjectStore('meta', { keyPath: 'key' });
     }
+    if (old < 2) {
+      // Coins and prizes. The example prizes start every device off.
+      db.createObjectStore('prizes', { keyPath: 'id' });
+      const spends = db.createObjectStore('spends', { keyPath: 'id' });
+      spends.createIndex('kid_id', 'kid_id');
+      for (const p of MG.coins.EXAMPLES) tx.objectStore('prizes').put(p);
+    }
   }
 
   function open() {
@@ -45,7 +54,7 @@ MG.storage = (() => {
         return;
       }
       const req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = (e) => upgrade(req.result, e.oldVersion);
+      req.onupgradeneeded = (e) => upgrade(req.result, e.oldVersion, req.transaction);
       req.onsuccess = () => {
         const db = req.result;
         // Another tab opened a newer version: close so it can upgrade.
@@ -166,7 +175,7 @@ MG.storage = (() => {
     tx.objectStore('meta').delete(`last_band:${kidId}`);
     tx.objectStore('meta').delete(`seen_terms:${kidId}`);
     tx.objectStore('meta').delete(`draft:${kidId}`);
-    for (const store of ['sessions', 'attempts', 'skill_overrides']) {
+    for (const store of ['sessions', 'attempts', 'skill_overrides', 'spends']) {
       const idx = tx.objectStore(store).index('kid_id');
       idx.openKeyCursor(IDBKeyRange.only(kidId)).onsuccess = (e) => {
         const cur = e.target.result;
@@ -204,6 +213,41 @@ MG.storage = (() => {
   async function getOverride(kidId, skillId) {
     return (await get('skill_overrides', [kidId, skillId])) || null;
   }
+
+  // ---- coins and prizes (rules in coins.js) ----
+  async function listPrizes() {
+    const all = (await getAll('prizes')).filter((p) => !p.removed_at);
+    return all.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+  }
+
+  function savePrize(prize) {
+    const now = MG.util.nowIso();
+    return put('prizes', { removed_at: null, created_at: now, ...prize, id: prize.id || MG.util.uuid(), updated_at: now });
+  }
+
+  // Kept with removed_at, so an older backup can't bring it back.
+  async function removePrize(id) {
+    const p = await get('prizes', id);
+    if (p) await put('prizes', { ...p, removed_at: MG.util.nowIso(), updated_at: MG.util.nowIso() });
+  }
+
+  async function walletFor(kidId) {
+    return MG.coins.wallet(await getAllByKid('attempts', kidId), await getAllByKid('spends', kidId));
+  }
+
+  async function spendsFor(kidId) {
+    const all = await getAllByKid('spends', kidId);
+    return all.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  }
+
+  // Requests waiting for a grown-up, oldest first.
+  async function askedSpends() {
+    const all = (await getAll('spends')).filter((s) => s.status === 'asked');
+    return all.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  }
+
+  const getSpend = (id) => get('spends', id);
+  const saveSpend = (spend) => put('spends', spend);
 
   // ---- sessions ----
   async function startSession(kidId, band) {
@@ -269,6 +313,7 @@ MG.storage = (() => {
     getMeta, setMeta, deleteMeta,
     listKids, saveKid, listRemovedKids, removeKid, bringBackKid, purgeRemoved, getAllByKid,
     saveAttempt, countAttempts, attemptsFor, getOverride,
+    listPrizes, savePrize, removePrize, walletFor, spendsFor, askedSpends, getSpend, saveSpend,
     startSession, endSession,
     exportAll, applyMerge,
     requestPersistence, protect, isPersisted,
