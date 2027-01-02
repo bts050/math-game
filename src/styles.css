@@ -124,7 +124,7 @@ h2 { font-size: 1.3rem; margin: 0 0 12px; }
 .players-btn span[aria-hidden] { font-size: 1.4rem; }
 
 /* ---------- sticker book and streak ---------- */
-.reward-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.reward-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
 .reward {
   display: flex; align-items: center; gap: 12px; min-height: var(--tap); padding: 12px 16px;
   border: 0; border-radius: 18px; background: var(--card); box-shadow: var(--shadow);
@@ -135,6 +135,18 @@ button.reward { cursor: pointer; }
 .r-icon { font-size: 2.2rem; line-height: 1; }
 .r-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .sticker-progress p { margin: 0 0 10px; }
+/* ---------- coins and prizes ---------- */
+.coins-won { display: inline-block; margin: 6px 0; padding: 6px 16px; border-radius: 999px; background: #fff0c2; color: #8a5a00; font-weight: 800; font-size: 1.2rem; }
+.prize-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-top: 16px; }
+.prize-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); text-align: center; }
+.prize-card.asked { box-shadow: 0 0 0 3px #f2b705, var(--shadow); }
+.prize-card .meter { width: 100%; }
+.prize-e { font-size: 2.4rem; line-height: 1; }
+.prize-name { font-weight: 800; }
+.prize-cost { font-weight: 800; color: #8a5a00; }
+.got-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.prize-note { margin-top: 16px; }
+.prize-pick label { font-size: 1.8rem; background: var(--blue-soft); }
 .meter { height: 16px; border-radius: 999px; background: var(--blue-soft); overflow: hidden; }
 .meter span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f7c531, #f2a705); }
 .sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; margin-top: 16px; }
@@ -350,6 +362,8 @@ button.reward { cursor: pointer; }
 .row:first-of-type { border-top: 0; }
 .row .grow { flex: 1; min-width: 0; }
 .row .title { font-weight: 700; font-size: 1.1rem; }
+/* phone: the buttons of a row go under its text */
+@media (max-width: 600px) { .row { flex-wrap: wrap; } .row .grow { flex: 1 1 calc(100% - 80px); } .row > .btn { flex: 1 1 0; } }
 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 

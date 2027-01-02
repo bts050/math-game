@@ -4,7 +4,8 @@
 //
 // File format (format 1):
 //   { app: 'math-game', format: 1, schema_version, exported_at, device_name,
-//     app_version, data: { kids: [], sessions: [], attempts: [], skill_overrides: [] } }
+//     app_version, data: { kids: [], sessions: [], attempts: [], skill_overrides: [], prizes: [], spends: [] } }
+// prizes and spends came with schema 2; a backup without them reads as empty lists.
 //
 // Combining rules (restore never deletes anything):
 //   kids            added if new; an existing kid takes the backup's copy only if it was edited more recently.
@@ -14,12 +15,18 @@
 //   sessions        added if new; an open session on the device takes the backup's ended copy
 //   attempts        added if new; never changed (a played problem is a fact)
 //   skill_overrides newest updated_at wins, matched by kid and skill
+//   prizes          added if new; newest updated_at wins (a removed prize keeps removed_at, so it stays removed)
+//   spends          added if new; a decided request beats one still asked, and 'given' beats everything,
+//                   so coins once spent stay spent; otherwise newest updated_at wins
 // Records that belong to a kid who is in neither the device nor the backup are skipped.
 
 MG.backup = (() => {
   const APP = 'math-game';
   const FORMAT = 1;
-  const STORES = ['kids', 'sessions', 'attempts', 'skill_overrides'];
+  const STORES = ['kids', 'sessions', 'attempts', 'skill_overrides', 'prizes', 'spends'];
+  const NO_KID = ['kids', 'prizes']; // stores whose records don't belong to one kid
+  const RANK = { asked: 0, cancelled: 1, declined: 1, given: 2 };
+  const rank = (s) => RANK[s && s.status] ?? 0;
 
   function build(data, { schemaVersion, deviceName, appVersion, now }) {
     const out = {
@@ -61,7 +68,7 @@ MG.backup = (() => {
           if (typeof r.kid_id !== 'string' || typeof r.skill_id !== 'string') return bad('The backup file is damaged (skill_overrides).');
         } else if (typeof r.id !== 'string' || !r.id) {
           return bad(`The backup file is damaged (${s}).`);
-        } else if (s !== 'kids' && typeof r.kid_id !== 'string') {
+        } else if (!NO_KID.includes(s) && typeof r.kid_id !== 'string') {
           return bad(`The backup file is damaged (${s}).`);
         }
       }
@@ -90,7 +97,7 @@ MG.backup = (() => {
     for (const s of STORES) {
       const have = new Map((existing[s] || []).map((r) => [keyOf(s, r), r]));
       for (const r of incoming[s] || []) {
-        if (s !== 'kids' && !kidIds.has(r.kid_id)) continue;
+        if (!NO_KID.includes(s) && !kidIds.has(r.kid_id)) continue;
         const cur = have.get(keyOf(s, r));
         if (!cur) {
           put[s].push(s === 'kids' && r.removed_at ? { ...r, removed_at: now } : r);
@@ -110,7 +117,8 @@ MG.backup = (() => {
           continue;
         }
         let take = false;
-        if (s === 'kids' || s === 'skill_overrides') take = newer(r.updated_at, cur.updated_at);
+        if (s === 'kids' || s === 'skill_overrides' || s === 'prizes') take = newer(r.updated_at, cur.updated_at);
+        else if (s === 'spends') take = rank(r) > rank(cur) || (rank(r) === rank(cur) && rank(r) < 2 && newer(r.updated_at, cur.updated_at));
         else if (s === 'sessions') take = !cur.ended_at && !!r.ended_at;
         if (take) {
           put[s].push(r);

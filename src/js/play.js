@@ -478,6 +478,7 @@
         <div class="big-stars ${r.stars === 3 ? 'celebrate' : ''}">${starsHtml(r.stars)}</div>
         <h2>${msg}</h2>
         ${eqHtml(P.problem.final.eq)}
+        ${r.coins ? `<div class="coins-won">🪙 +${r.coins} ${r.coins === 1 ? 'coin' : 'coins'}</div>` : ''}
         ${r.tierMsg ? `<div class="feedback good">${esc(r.tierMsg)}</div>` : ''}
         ${r.unlockMsg ? `<div class="feedback good">${esc(r.unlockMsg)}</div>` : ''}
         <div class="actions center">
@@ -715,6 +716,8 @@
     // The sticker this problem earns is recorded on it, so it never changes.
     const sticker = MG.rewards.newSticker(allBefore, attempt);
     attempt.sticker = sticker ? sticker.name : null;
+    // So are its coins (rules in coins.js).
+    attempt.coins = MG.coins.forAttempt(attempt);
     await MG.storage.saveAttempt(attempt);
     if (P !== p) return; // left the screen; it is saved
 
@@ -728,6 +731,7 @@
       phase: 'done',
       result: {
         stars,
+        coins: attempt.coins,
         unlockMsg,
         tierMsg: moved.tier > before ? `Level up! Now level ${moved.tier}.` : moved.tier < before ? `Let’s practise at level ${moved.tier} for a bit.` : '',
       },
